@@ -140,7 +140,10 @@ test('physical rotation is free with Shift and snaps by 15 degrees otherwise; qu
   await body(page, first).click();
   await page.getByLabel('Turn (degrees)').fill('0'); await page.getByLabel('Turn (degrees)').press('Enter');
   await rotateTo(page, 37, true);
-  expect((await draft(page)).layout).toMatchObject({ slots: { [first]: { mount_angle: 37 } } });
+  const freeRotation = (await draft(page)).layout;
+  if (freeRotation.kind !== 'physical') throw new Error('Expected physical fixture');
+  // Mouse coordinates can be rounded to whole pixels by the browser.
+  expect(freeRotation.slots[first]?.mount_angle).toBeCloseTo(37, 0);
   await page.getByRole('button', { name: 'Undo layout edit' }).click();
   await rotateTo(page, 37, false);
   const snapped = await draft(page);
@@ -249,7 +252,8 @@ test('logical pointer resize and arrow moves commit one history entry each', asy
   expect((await draft(page)).undo).toBe(2);
 });
 
-test('touch dragging captures the pointer, commits once and leaves the page scroll position unchanged', async ({ page, server, guard, writes }) => {
+test('touch dragging captures the pointer, commits once and leaves the page scroll position unchanged', async ({ browserName, page, server, guard, writes }) => {
+  test.skip(browserName !== 'chromium', 'Touch drag injection requires Chromium CDP.');
   await guard(page); const requests = writes(page);
   await open(page, server.origin, 'physical-37-nudge');
   const before = await draft(page), start = await point(page, first);

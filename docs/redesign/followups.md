@@ -35,3 +35,25 @@
 - FIXED: readiness_acceptance.py drove the removed console and aborted in start_operator. Retargeted: 88 tablet/server checks kept with their names (setup via _api.py), 61 console-only checks retired to their parity rows (see 05-parity-report.md). Exits 0, 111/111.
 - FIXED: video_run failed "no visible advancing video". Not the clip: the U33 conversion posted to a nonexistent /playback/resume, read the session while preparing, and saved the playlist with loop off. 34/34.
 - Full webkit-desktop suite (never part of the gate): 9 failures in specs outside the C*/A*/X14 set. stage-edit:512 (CDP is Chromium-only) and D7 (clipboard-write permission) are harness limits; M1/X5 have no WebKit baselines; M2 (52 vs 50 px), stage-edit:237, V1, S4 and shell.spec:13 are not investigated and may be real Safari differences.
+
+## Desktop WebKit retest
+
+- The rotation check now allows half a degree for mouse-coordinate rounding. The touch drag check requires Chromium's DevTools Protocol.
+- M2 measures the rendered ruler span and enters that span in the controller. WebKit rendered a 52 CSS px vertical span where Chromium rendered 50 CSS px.
+- D7 and V1 check that the real clipboard write succeeds on WebKit. Chromium also checks the exact clipboard contents.
+- S4 and the shell test accept WebKit's resource error during the deliberate offline period. Page exceptions and unexpected console messages still fail the tests.
+- Screenshot comparisons remain on the approved Chromium baselines. M1 and the shell keep their behavior and accessibility checks in WebKit. X5 compares screenshots only.
+
+The first broad run recorded 85 passes, seven failures, and one skip while the
+test fixes were in progress. The preflight rerun on 2026-11-27 recorded 91 passes
+and two intentional skips. Chromium-only touch injection and the approved
+screenshot comparison are skipped on WebKit. Separate targeted reruns passed
+the expanded lost-receipt recovery checks. The retest used Playwright WebKit
+on Linux. Branded Safari and the iPad display issue still need device testing.
+
+The later HTTPS/battery/header retest attempt could not launch Playwright
+WebKit 2227 on Bluefin: it requires `libvpx.so.9`, while the host provides
+`libvpx.so.12`. The three reported failures were browser-launch errors, not
+application assertions. No new WebKit result is claimed; the 91-pass rerun
+above remains the last WebKit evidence until the host runtime provides the
+expected library.

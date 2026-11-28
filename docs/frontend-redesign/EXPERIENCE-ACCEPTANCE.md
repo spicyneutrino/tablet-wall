@@ -1,5 +1,10 @@
 # Experience acceptance supplement
 
+This record describes the previous operator console. Its
+`experience_acceptance.py` runner has been removed. For the current workspace,
+run `make app-e2e` and see the [parity report](../redesign/05-parity-report.md)
+for how the old checks map to the current specs.
+
 The roadmap requires a separate experience verdict. `simulator/browser/experience_acceptance.py` collects evidence from shipped UI and actual shipped simulated clients. It reuses `redesign_acceptance.Rig`, its private environment, source hashing, observers, screenshots and cleanup, plus existing journey and held-response helpers. It does not modify or replace the behavioral gate.
 
 ## Run on a frozen candidate

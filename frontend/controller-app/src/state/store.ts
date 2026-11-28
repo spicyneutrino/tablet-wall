@@ -20,6 +20,8 @@ import { gridReducer } from './drafts/grid';
 import type { GridDraft, GridEvent } from './drafts/grid';
 import { emptyPlaylist, playlistReducer } from './drafts/playlist';
 import type { PlaylistDraft, PlaylistEvent } from './drafts/playlist';
+import type { PreviousContent } from './previousContent';
+import { loadPreviousContent, savePreviousContent } from './previousContentStorage';
 
 export type WallStore = {
   server: ServerState;
@@ -29,6 +31,7 @@ export type WallStore = {
     activeImageUnavailableId: string | null; testPattern: 'grid' | 'black' | null;
     batchMode: boolean; batch: DeviceId[]; lifecycleNotice: string | null };
   arrangement: ArrangementDraft | null; grid: GridDraft | null; content: ContentDraft;
+  previousContent: PreviousContent | null;
   forms: Partial<Record<FormKey, TabletForm>>;
   rulerReview: { deviceId: DeviceId; version: number; result: RulerCheckResult } | null;
   playlist: PlaylistDraft;
@@ -43,10 +46,13 @@ export function createWallStore(nowMono = performance.now()): WallStoreApi {
     clock: { nowMono }, ui: { selected: null, source: 'images', editLayout: false, gridBuilderOpen: false, drill: null,
       measureStep: null, serverOpen: false, activeImageUnavailableId: null, testPattern: null,
       batchMode: false, batch: [], lifecycleNotice: null },
-    arrangement: null, grid: null, content: emptyContent(), forms: {}, rulerReview: null,
+    arrangement: null, grid: null, content: emptyContent(), previousContent: loadPreviousContent(), forms: {}, rulerReview: null,
     playlist: emptyPlaylist(), playback: { status: null, version: null, optedIn: false, exclusions: [] },
   }));
   store.subscribe((state, previous) => {
+    if (state.previousContent !== previous.previousContent) {
+      savePreviousContent(state.previousContent);
+    }
     if (state.server.adoption !== previous.server.adoption) store.setState(reconcile(state));
   });
   return store;

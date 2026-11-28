@@ -2110,8 +2110,19 @@ does not establish separate tablet and operator roles.</p>
 The deployment reference adds route restrictions at a reverse proxy and binds
 the backend to loopback. Its operator listener strips cookies and authorization
 headers, so combining that reference with app authentication still needs
-validation. The trusted HTTP hotspot trial refuses app authentication and
-requires a separate deployment for authenticated HTTPS.</p>
+validation. The trusted-hotspot launcher refuses app authentication; it
+provides a tablet-only HTTPS profile for a secure context and a plain-HTTP
+fallback, while authenticated operation remains the separate reference below.</p>
+<h3 id="the-launcher-s-https-profile">The launcher's HTTPS profile<a class="heading-anchor" href="#the-launcher-s-https-profile" tabindex="-1" aria-label="Link to section: The launcher&#x27;s HTTPS profile">#</a></h3>
+<p><code>make hotspot ARGS='--https'</code> starts one backend on loopback and one tablet
+listener with Caddy's local CA. The tablet page is a secure context, so the
+Battery Status API, Screen Wake Lock and secure clipboard can work after the
+tablet trusts the public CA. The operator remains on loopback HTTP and is not
+exposed to the hotspot. The launcher prints the CA path, fingerprint and a
+copy at <code>&lt;data-dir&gt;/caddy-root.crt</code>; installing and trusting that certificate
+is a per-tablet human step. The saved scheme is reused; <code>--http</code> selects the
+plain-HTTP trial, which cannot provide battery or wake lock. Changing scheme,
+host or port creates a new origin and resets tablet identity and placement.</p>
 <figure class="figure" id="figure-trust"><div class="figure-art"><button class="figure-zoom" type="button" aria-label="Enlarge figure 10: The reverse proxy is the authentication boundary. Tablets get a narrow allowlist on one origin. The operator gets Basic auth on a second origin. The backend stays loopback-only."><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="trust-title trust-desc">
 <title id="trust-title">The reverse proxy is the authentication boundary and the app stays loopback-only.</title>
 <desc id="trust-desc">The reverse proxy is the authentication boundary and the app stays loopback-only.</desc>
@@ -2166,8 +2177,9 @@ svg .panel-small { font-family: 'Source Code Pro', ui-monospace, SFMono-Regular,
 <text class="mono" x="52" y="38" text-anchor="start" >TRUST BOUNDARIES</text><text class="small" x="908" y="38" text-anchor="end" >the proxy authenticates; the app stays loopback</text><rect class="surface-2" x="56" y="96" width="210" height="250" rx="6"/><text class="label-strong" x="72" y="122" text-anchor="start" >Tablets</text><text class="small" x="72" y="140" text-anchor="start" >hotspot LAN</text><rect class="wall" x="74" y="160" width="174" height="38" rx="3"/><text class="num" x="88" y="184" text-anchor="start" >#1</text><text class="panel-label" x="118" y="184" text-anchor="start" >client page</text><rect class="wall" x="74" y="212" width="174" height="38" rx="3"/><text class="num" x="88" y="236" text-anchor="start" >#2</text><text class="panel-label" x="118" y="236" text-anchor="start" >client page</text><rect class="wall" x="74" y="264" width="174" height="38" rx="3"/><text class="num" x="88" y="288" text-anchor="start" >#3</text><text class="panel-label" x="118" y="288" text-anchor="start" >client page</text><text class="tiny" x="72" y="326" text-anchor="start" >no pairing</text><rect class="surface" x="326" y="76" width="300" height="330" rx="6"/><text class="label-strong" x="342" y="102" text-anchor="start" >Caddy reference</text><text class="small" x="342" y="120" text-anchor="start" >two origins</text><rect class="surface-accent" x="342" y="144" width="268" height="96" rx="3"/><text class="mono-strong" x="358" y="168" text-anchor="start" >tablet origin :8443</text><text class="tiny" x="358" y="188" text-anchor="start" >allowlist:</text><text class="small" x="358" y="206" text-anchor="start" >client · register · ws · assets</text><rect class="surface-warn" x="342" y="254" width="268" height="96" rx="3"/><text class="mono-strong" x="358" y="278" text-anchor="start" >operator origin :8444</text><text class="small" x="358" y="298" text-anchor="start" >Basic auth</text><text class="small" x="358" y="316" text-anchor="start" >sets proxy credential</text><text class="small" x="342" y="382" text-anchor="start" >TLS internal · reference only</text><rect class="surface" x="680" y="76" width="222" height="330" rx="6"/><text class="label-strong" x="696" y="102" text-anchor="start" >Backend</text><text class="mono" x="696" y="120" text-anchor="start" >loopback :8000</text><rect class="surface-2" x="696" y="144" width="190" height="60" rx="3"/><text class="mono-strong" x="710" y="168" text-anchor="start" >Origin guard</text><text class="small" x="710" y="186" text-anchor="start" >CSRF fence, not auth</text><rect class="surface-2" x="696" y="220" width="190" height="60" rx="3"/><text class="mono-strong" x="710" y="244" text-anchor="start" >Upload admission</text><text class="small" x="710" y="262" text-anchor="start" >loopback or proxy</text><rect class="surface-2" x="696" y="296" width="190" height="60" rx="3"/><text class="mono-strong" x="710" y="320" text-anchor="start" >Asset safety</text><text class="small" x="710" y="338" text-anchor="start" >hash + O_NOFOLLOW</text><line class="arrow" x1="266" y1="220" x2="316" y2="220" marker-end="url(#trust-arrow)"/><text class="tiny" x="270" y="208" text-anchor="start" >TLS</text><line class="arrow" x1="626" y1="190" x2="670" y2="190" marker-end="url(#trust-arrow)"/><line class="arrow" x1="626" y1="300" x2="670" y2="300" marker-end="url(#trust-arrow)"/><rect class="surface-warn" x="56" y="420" width="846" height="94" rx="4"/><text class="label-strong" x="74" y="446" text-anchor="start" >Residual risks</text><text class="small" x="74" y="468" text-anchor="start" >public registration · no device pairing · shared proxy credential · reads are open</text><text class="small" x="74" y="490" text-anchor="start" >installed CA trust, real hotspot, and kiosk behavior remain MISSING</text>
 </svg>
 </button></div><figcaption><span class="figure-number">Figure 10</span>The reverse proxy is the authentication boundary. Tablets get a narrow allowlist on one origin. The operator gets Basic auth on a second origin. The backend stays loopback-only.</figcaption></figure>
-<h3 id="two-origins-two-jobs">Two origins, two jobs<a class="heading-anchor" href="#two-origins-two-jobs" tabindex="-1" aria-label="Link to section: Two origins, two jobs">#</a></h3>
-<p><code>deploy/hotspot.Caddyfile</code> defines a reference deployment with two listeners:</p>
+<h3 id="two-origins-two-jobs-authenticated-reference">Two origins, two jobs (authenticated reference)<a class="heading-anchor" href="#two-origins-two-jobs-authenticated-reference" tabindex="-1" aria-label="Link to section: Two origins, two jobs (authenticated reference)">#</a></h3>
+<p><code>deploy/hotspot.Caddyfile</code> defines the separate authenticated reference with
+two listeners:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2280,7 +2292,11 @@ make dev          # http://127.0.0.1:8000
 <p>The app serves the client, the controller app, and the compatibility editor
 from static mounts. Uploads are disabled unless you configure a mode. This is a
 development and single-laptop mode, not a trusted LAN deployment.</p>
-<p>The two-origin mode uses the hotspot wrapper:</p>
+<p>The normal trusted-hotspot launcher is:</p>
+<pre><code class="language-bash">make hotspot ARGS='--https'
+</code></pre>
+<p>It serves one tablet HTTPS origin and keeps the operator on loopback HTTP.
+The authenticated two-origin reference uses the hotspot wrapper:</p>
 <pre><code class="language-bash">export WALL_HOTSPOT_IP=192.168.4.1
 export WALL_OPERATOR_PASSWORD_HASH='...'
 export TABLET_WALL_OPERATOR_ORIGIN='https://localhost:8444'
@@ -2678,8 +2694,8 @@ drives the real UI and records a report:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>controller_run.py</code></td>
-<td>95/95 checks, 14/14 scenarios, twice on a clean worktree</td>
+<td>Retired <code>controller_run.py</code></td>
+<td>Historical old-console result of 95/95 checks. The current controller uses Playwright.</td>
 </tr>
 <tr>
 <td><code>video_transitions_run.py</code></td>
@@ -2736,7 +2752,7 @@ operator result with real equipment can.</p>
 <pre><code class="language-bash">uv sync
 make test                    # pytest + client image tests
 make sim                     # 18 virtual tablets, TestClient
-uv run python -m simulator.browser.controller_run --artifacts /tmp/controller
+make app-e2e                 # controller browser tests
 uv run python -m simulator.browser.video_transitions_run --artifacts /tmp/transitions
 uv run python deploy/drill.py
 </code></pre>
@@ -2750,7 +2766,7 @@ that says &quot;software timing, not optical&quot; is more trustworthy than a gr
 with an implied physical claim.</p>
 </blockquote>
 <p><strong>Trace it.</strong> Read one runner, then its report. Start with
-<code>simulator/browser/controller_run.py</code>, then <code>simulator/browser/report.py</code>,
+<code>simulator/browser/video_transitions_run.py</code>, then <code>simulator/browser/report.py</code>,
 <code>tools/validation/evidence.py</code>, and <code>docs/validation/HARDWARE-VALIDATION.md</code>.</p>
 
         <nav class="chapter-pager" aria-label="Chapter navigation">

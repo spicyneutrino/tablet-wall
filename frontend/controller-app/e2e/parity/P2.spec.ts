@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { crc32, deflateSync } from 'node:zlib';
 import type { Request } from '@playwright/test';
 import { expect, test } from '../fixtures';
@@ -51,7 +51,6 @@ test('P2 Start (with policy and exclusions), Pause, Resume, Next, Previous, Retr
   server, api, tablets, tabletPixel, page, writes, guard, axe,
 }, info) => {
   test.setTimeout(240_000);
-  await mkdir('/tmp/U30-shots', { recursive: true });
   await guard(page, { allow: [/\/api\/v3\/playback\//] });
   const fleet = await tablets(2);
   await expect.poll(async () => { const config = await api.config(); return fleet.map(({ id }) => config.runtime.devices[id]?.online); }, { timeout: 15_000 }).toEqual([true, true]);
@@ -89,7 +88,7 @@ test('P2 Start (with policy and exclusions), Pause, Resume, Next, Previous, Retr
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => { localStorage.setItem('tablet-wall-theme', value); document.documentElement.dataset.theme = value; }, theme);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `/tmp/U30-shots/start-${info.project.name}-${theme}.png` });
+    await page.screenshot({ path: info.outputPath(`start-${info.project.name}-${theme}.png`) });
   }
   expect((await axe(page)).violations).toEqual([]);
   expect(sent).toEqual([]);
@@ -116,9 +115,9 @@ test('P2 Start (with policy and exclusions), Pause, Resume, Next, Previous, Retr
   await expect(sheet.getByText(/Showing item \d/)).toBeVisible();
   const status = async () => (await (await api.request.get('/api/v3/playback')).json()) as { state: string; version: string | number; excluded: string[]; policy: string };
   expect(await status()).toMatchObject({ excluded: [excluded], policy: 'online' });
-  await page.screenshot({ path: `/tmp/U30-shots/playing-${info.project.name}-dark.png` });
+  await page.screenshot({ path: info.outputPath(`playing-${info.project.name}-dark.png`) });
   await page.evaluate(() => { localStorage.setItem('tablet-wall-theme', 'light'); document.documentElement.dataset.theme = 'light'; });
-  await page.screenshot({ path: `/tmp/U30-shots/playing-${info.project.name}-light.png` });
+  await page.screenshot({ path: info.outputPath(`playing-${info.project.name}-light.png`) });
   expect((await axe(page)).violations).toEqual([]);
 
   const gap = (list: number[]) => list.slice(1).map((time, index) => time - list[index]!);

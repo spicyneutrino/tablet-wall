@@ -72,7 +72,7 @@ is persisted as safe device metadata, but live presence always resets to offline
 
 ## Device record
 
-Every payload that carries a device uses this exact shape:
+Every payload that carries a device uses this shape:
 
 ```json
 {
@@ -85,9 +85,16 @@ Every payload that carries a device uses this exact shape:
   "caps": ["calibration", "image"],
   "number": 1,
   "online": false,
-  "last_seen": "2026-09-24T21:38:59.231663+00:00"
+  "last_seen": "2026-09-24T21:38:59.231663+00:00",
+  "battery": null
 }
 ```
+
+`battery` is the live socket's optional observation. It is
+`{ "percent": 0..100, "charging": true|false }`, or `null` when the device is
+offline, the reading is stale, or the client cannot observe one. It is never persisted and never changes the durable ETag. Treat it
+as advisory data, not a measurement or a promise about the power source. New
+fields are additive; a consumer must ignore keys it does not know.
 
 - `type` is the key name — **not** `device_type`. Existing tests depend on this.
 - `color` is `#rrggbb` lowercase, or `null` if never set.
@@ -128,7 +135,27 @@ welcome is unchanged.
 
 ```json
 { "type": "heartbeat" }
+{ "type": "heartbeat", "battery": { "percent": 42, "charging": true } }
 ```
+
+The heartbeat may carry optional **runtime-only** observations about its current
+connection. One is `wake_lock`, the browser's screen wake-lock state. Another is
+`battery`: `percent` is an integer `0..100` and `charging` is a boolean. Both are
+raw, **advisory** signals from the browser — not measurements, and not guarantees
+about a device's power source or a lit panel. A client that cannot observe a
+value omits the field; it must never invent one.
+
+`battery` belongs to the live socket and is never persisted. Live device records
+can expose it to operators. Registration cannot set it, and it is excluded from
+durable hashes and ETags. The server clears the reading when it expires or when
+the socket is replaced or disconnected. A reconnect has no battery value until
+a fresh heartbeat supplies one.
+
+The operator `runtime.devices` projection
+([docs/OPERATOR-PROTOCOL.md](docs/OPERATOR-PROTOCOL.md)) may expose the same
+`battery` shape, or `null` when the value is unknown, stale or the device is
+offline. Consumers treat `null` as "no observation" — never as zero or as a
+discharged battery.
 
 Unrecognised frames are ignored, not fatal.
 
@@ -188,6 +215,14 @@ server that refuses the upgrade gives the browser nothing but a generic `1006`,
 so the client could never tell a bad id from a dead server. The server
 therefore accepts, then closes with the real code. Verified against a real
 WebSocket client: 4400, 4404, and 4409 all arrive as observable close codes.
+
+One exception is configuration, not protocol: when
+`TABLET_WALL_TABLET_ORIGIN` is set, the `/ws/device` handshake requires exactly
+one `Origin` header equal to it and is refused with HTTP `403` before upgrade
+otherwise. That is a browser cross-site fence, not a close code and not
+authentication; a tablet page served from the configured origin sends the
+header automatically, while a non-browser client must add it explicitly.
+Registration stays exempt so a new tablet can still introduce itself.
 
 ## HTTP commands
 
@@ -1206,7 +1241,7 @@ onset, physical sleep or mixed-model claim follows from it.
 
 ## Persistence
 
-The active layout, scene, revision, and generation are persisted. Safe device identity, dimensions, type, number, last-seen timestamp, and assigned colour also persist. Sockets, online presence, negotiated capabilities, clock samples, and playback leases stay in memory. Restored metadata starts offline. A commit
+The active layout, scene, revision, and generation are persisted. Safe device identity, dimensions, type, number, last-seen timestamp, and assigned colour also persist. Sockets, online presence, negotiated capabilities, battery observations, clock samples, and playback leases stay in memory. Restored metadata starts offline. A commit
 happens before notification, so a controller is never told about state that
 would not survive a restart.
 

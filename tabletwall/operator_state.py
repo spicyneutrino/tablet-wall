@@ -8,7 +8,7 @@ from typing import Any
 
 from tabletwall import displays, layouts, persist, render_status, tablet_models
 from tabletwall.state import (
-    _is_online, current_mapping, devices, identify_commands, render_mapping, wall,
+    _is_online, battery_status, current_mapping, devices, identify_commands, render_mapping, wall,
 )
 
 
@@ -44,6 +44,7 @@ def device_status(device_id: str, *, presentation_active: bool = False) -> dict[
             "protocol": record.get("protocol"), "caps": list(record.get("caps") or []),
             "number": record.get("number"), "label": record.get("label"),
             "viewport": deepcopy(record.get("viewport")), "wake_lock": record.get("wake_lock"),
+            "battery": battery_status(device_id),
             "mapping": mapping, "render": render, "identify": identify,
             "model_suggestions": tablet_models.match(record)}
 

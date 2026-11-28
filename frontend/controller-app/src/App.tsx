@@ -20,6 +20,7 @@ import './features/preview/shell.css';
 
 export default function App({ session, store }: { session: Session; store: WallStoreApi }) {
   const measuring = useWallStore(store, state => !!state.ui.measureStep);
+  const uncertain = useWallStore(store, state => state.server.uncertain);
   const value = useMemo(() => ({ session, store }), [session, store]);
   return <ShellContext value={value}><ImagesProvider>
     <MeasurementProvider><ArrangementEditor><div className={`controller-shell${measuring ? ' is-measuring' : ''}`}>
@@ -28,7 +29,7 @@ export default function App({ session, store }: { session: Session; store: WallS
       <main className="controller-workspace" id="preview" tabIndex={-1} aria-label="Wall controller">
         <div className="preview-column"><Preview /><fieldset className="measure-source-controls" disabled={measuring}><Sources /></fieldset></div>
         <aside className="side wall-sidebar" aria-label="Wall status">
-          <div className="sidebar-scroll">{measuring ? <><Conflict /><Measure /></> : <><OnWall /><NextStep /><Conflict /><Tablet /><Board /></>}</div>
+          <div className="sidebar-scroll">{measuring ? <>{uncertain && <NextStep />}<Conflict /><Measure /></> : <><OnWall /><NextStep /><Conflict /><Tablet /><Board /></>}</div>
         </aside>
       </main>
       <Server />

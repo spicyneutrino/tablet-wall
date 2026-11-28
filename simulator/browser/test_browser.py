@@ -340,6 +340,11 @@ def test_video_audit_requires_completed_superseding_static_render():
                    "token": {**token, "render_seq": 7}}}
     assert unexpected_browser_issues(SimpleNamespace(events=changed))
 
+    repeated_abort = [*events, *events[:5]]
+    assert unexpected_browser_issues(SimpleNamespace(events=repeated_abort)) == [
+        {"kind": "request_failed", "url": url, "error": "net::ERR_ABORTED"}
+    ]
+
 
 def test_watch_page_records_fetch_lifecycle_for_video_audit():
     class Page:

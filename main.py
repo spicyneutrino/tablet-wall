@@ -115,7 +115,12 @@ from tabletwall.persist import (
 # through ``main`` (``main.devices.clear()``, ``main.wall.update(...)``, …)
 # and must keep mutating what the running app uses.
 from tabletwall.state import (
+    BATTERY_TTL_S,
+    _battery_value,
+    _clear_battery,
     _device_record,
+    _expire_battery,
+    battery_status,
     current_mapping,
     render_mapping,
     validated_viewport,
@@ -246,6 +251,26 @@ WAKE_LOCK_STATES = frozenset({"held", "released", "unsupported", "insecure", "de
 def _wake_lock_value(value: Any) -> str | None:
     """``value`` when it is one of the five reported states, else ``None``."""
     return value if isinstance(value, str) and value in WAKE_LOCK_STATES else None
+
+
+def _record_battery(device_id: str, report: Any, now: float) -> bool:
+    """Apply one optional heartbeat battery report; True when operators must see it.
+
+    A valid report refreshes the monotonic expiry and returns True only when
+    the visible reading changes (including unknown -> known after expiry or a
+    reconnect). A missing or malformed report never refreshes that expiry: it
+    only lets an already-stale reading expire, which is a visible transition.
+    """
+    record = devices.get(device_id)
+    if record is None:
+        return False
+    parsed = _battery_value(report)
+    if parsed is None:
+        return _expire_battery(device_id, now=now)
+    previous = battery_status(device_id, now=now)
+    record["battery"] = parsed
+    record["battery_expires_mono"] = now + BATTERY_TTL_S
+    return previous != parsed
 
 
 class DeviceRegistration(BaseModel):
@@ -661,14 +686,19 @@ app.mount(
 # Operator origin guard (DEFENSE-IN-DEPTH, NOT AUTHENTICATION)
 # ---------------------------------------------------------------------------
 #
-# ``TABLET_WALL_OPERATOR_ORIGIN`` (e.g. ``https://operator.wall.test``)
-# optionally pins which browser origin is allowed to drive a *write*: when it
-# is set, every state-changing HTTP request must carry exactly one ``Origin``
-# header equal to it, and the ``/ws/controller`` handshake must prove the same
-# before it is upgraded.
+# Two variables fence two browser surfaces:
 #
-# What this is: a CSRF/cross-site request fence. It says "the request came
-# from the operator page we serve", nothing more.
+# * ``TABLET_WALL_OPERATOR_ORIGIN`` (e.g. ``https://operator.wall.test``)
+#   optionally pins which browser origin is allowed to drive a *write*: when
+#   it is set, every state-changing HTTP request must carry exactly one
+#   ``Origin`` header equal to it, and the ``/ws/controller`` handshake must
+#   prove the same before it is upgraded.
+# * ``TABLET_WALL_TABLET_ORIGIN`` (the tablet page's own origin) optionally
+#   pins the ``/ws/device`` handshake to that one origin, before accept.
+#   Registration stays exempt so a new tablet can still introduce itself.
+#
+# What these are: CSRF/cross-site WebSocket fences. They say "the request
+# came from the page we serve at that origin", nothing more.
 #
 # What this is NOT, and must never be described as: authentication or
 # authorization. An ``Origin`` header is trivially forged by anything that is
@@ -676,10 +706,11 @@ app.mount(
 # authentication lives in ``tabletwall.auth`` and remains independent of this
 # guard. A reverse proxy can also authenticate the operator.
 #
-# With the variable unset (the default, and how ``make dev`` runs) the guard
-# is inert: no header is required and nothing about direct local development
-# changes. The environment is read per request, so a running server picks up
-# a change without a code change, and tests can flip it per case.
+# With both variables unset (the default, and how ``make dev`` runs) each
+# guard is inert: no header is required and nothing about direct local
+# development changes. The environment is read per request, so a running
+# server picks up a change without a code change, and tests can flip it per
+# case.
 #
 # ``GET /operator-config`` (below) reports where the *tablet* page is served
 # from; it is a plain read and is not guarded — who may read it is the
@@ -809,13 +840,17 @@ def _origin_allowed(origin: str, headers: Headers) -> bool:
     return len(values) == 1 and values[0] == origin
 
 
-def _origin_denial(headers: Headers) -> JSONResponse | None:
-    """A 403 response when these headers do not satisfy the guard, else ``None``.
+def _origin_denial_for(
+    headers: Headers, env_name: str, *, noun: str, action: str
+) -> JSONResponse | None:
+    """A 403 response when ``headers`` do not satisfy ``env_name``'s guard.
 
-    ``None`` means "allowed" — either no operator origin is configured at
-    all, or the single ``Origin`` header matches the configured one exactly.
+    ``None`` means "allowed" — either that origin is not configured at all,
+    or the single ``Origin`` header matches the configured one exactly.
+    ``noun`` and ``action`` only shape the denial messages, so the operator
+    and tablet fences share one decision and one set of rules.
     """
-    state, origin = _origin_env_state(OPERATOR_ORIGIN_ENV)
+    state, origin = _origin_env_state(env_name)
     if state == _ORIGIN_UNSET:
         return None
     if state == _ORIGIN_INVALID or origin is None:
@@ -825,8 +860,8 @@ def _origin_denial(headers: Headers) -> JSONResponse | None:
             status_code=403,
             content={
                 "detail": (
-                    f"{OPERATOR_ORIGIN_ENV} is not an origin of the form "
-                    "scheme://host[:port]; every state-changing request is "
+                    f"{env_name} is not an origin of the form "
+                    f"scheme://host[:port]; every {action} is "
                     "refused until it is fixed"
                 )
             },
@@ -834,9 +869,31 @@ def _origin_denial(headers: Headers) -> JSONResponse | None:
     if not _origin_allowed(origin, headers):
         return JSONResponse(
             status_code=403,
-            content={"detail": "Origin is missing or does not match the operator origin"},
+            content={"detail": f"Origin is missing or does not match the {noun} origin"},
         )
     return None
+
+
+def _origin_denial(headers: Headers) -> JSONResponse | None:
+    """The operator-origin decision for an HTTP request or controller socket."""
+    return _origin_denial_for(
+        headers, OPERATOR_ORIGIN_ENV,
+        noun="operator", action="state-changing request",
+    )
+
+
+def _tablet_origin_denial(headers: Headers) -> JSONResponse | None:
+    """The tablet-origin decision for the device socket handshake.
+
+    Unset leaves the handshake exactly as it always was. When configured, the
+    tablet page's own origin is the only browser origin allowed to open a
+    device socket. Registration stays outside this fence: a tablet introduces
+    itself from that same origin before its first socket.
+    """
+    return _origin_denial_for(
+        headers, TABLET_ORIGIN_ENV,
+        noun="tablet", action="device socket handshake",
+    )
 
 
 def _http_origin_denial(method: str, path: str, headers: Headers) -> JSONResponse | None:
@@ -1012,7 +1069,8 @@ async def device_register(device: DeviceRegistration):
             # re-registers while the same socket stays connected, and dropping
             # the viewport would silently invalidate a physical plan.
             for key in ("viewport", "connection_id", "clock", "clock_ok",
-                        "clock_samples", "clock_pending", "render_seq", "wake_lock"):
+                        "clock_samples", "clock_pending", "render_seq", "wake_lock",
+                        "battery", "battery_expires_mono"):
                 if key in existing:
                     record[key] = existing[key]
         wake_lock = _wake_lock_value(device.wake_lock)
@@ -3212,10 +3270,12 @@ def _claim_device_socket(
 
     The replacement is visible to the playback loop immediately. Any await
     before the old lease is cleared would let a tick commit to a preparation
-    the new page never saw, so the revocation is synchronous.
+    the new page never saw, so the revocation is synchronous. The old
+    connection's battery reading is cleared in the same critical section.
     """
     _revoke_playback_lease(device_id, record.get("connection_id"))
     render_status.clear(device_id)
+    _clear_battery(device_id)
     identify_commands.pop(device_id, None)
     replaced = device_sockets.get(device_id)
     device_sockets[device_id] = websocket
@@ -3424,9 +3484,16 @@ async def _device_loop(websocket: WebSocket, device_id: str) -> None:
             # A replaced socket must not keep the new one alive.
             if device_sockets.get(device_id) is websocket and device_id in devices:
                 _touch_device(device_id)
+                changed = False
                 wake_lock = _wake_lock_value(payload.get("wake_lock"))
                 if wake_lock is not None and devices[device_id].get("wake_lock") != wake_lock:
                     devices[device_id]["wake_lock"] = wake_lock
+                    changed = True
+                # Battery is separately timed telemetry: a heartbeat without
+                # it still lets an old reading expire, but never refreshes it.
+                if _record_battery(device_id, payload.get("battery"), time.monotonic()):
+                    changed = True
+                if changed:
                     await _broadcast(
                         {"type": "device_updated", "device": _device_record(device_id)}
                     )
@@ -3466,6 +3533,15 @@ async def ws_device(
     mode: str | None = Query(default=None, max_length=16),
     visual_scale: str | None = Query(default=None, max_length=32),
 ):
+    # With TABLET_WALL_TABLET_ORIGIN configured, fence the handshake exactly
+    # as /ws/controller does: a browser from another site is refused with HTTP
+    # 403 before accept, and before any device record or socket slot changes.
+    # Unset keeps the historical handshake for development and older clients.
+    denial = _tablet_origin_denial(websocket.headers)
+    if denial is not None:
+        await _deny_websocket(websocket, denial)
+        return
+
     # Accept first so a browser can observe the protocol's custom close codes
     # (a rejected handshake would only ever surface as 1006 to the client).
     await websocket.accept()

@@ -36,6 +36,7 @@ import httpx
 from PIL import Image
 from playwright.async_api import async_playwright
 
+from simulator.browser._api import Api
 from simulator.browser.run import (
     REPO,
     ClientSpec,
@@ -404,8 +405,8 @@ async def run(artifacts: Path, report: dict[str, Any]) -> None:
         check("playback", "a real Chromium client connects to the source", seen == device_id,
               device_id=seen)
         configure_endpoint(http, device_id)
-        scene = must(http.put("/scene", json={
-            "content": {"type": "image", "asset": still["id"], "fit": "cover"}
+        scene = must(Api(source.base, http=http).scene({
+            "type": "image", "asset": still["id"], "fit": "cover",
         }), 200, "scene")
         painted = await wait_for_centre(page, (20, 120, 200), 15)
         check("playback", "the calibrated client paints the still scene", painted,

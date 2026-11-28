@@ -42,7 +42,7 @@ One image composer names the applied or selected image. Adjust image creates a g
 
 Desktop places the composer and wall in one column, with Library beside them. Portrait phone order is Library, composer, wall, source details. The horizontal phone Library exposes image choice before the large wall. Short landscape keeps the wall and Library beside each other where their effective widths permit. Narrow effective containers stack.
 
-Fit, Show image and Discard belong to the pending image. Applied/preview comparison controls belong to the shared wall stage and work in Images and Arrange. Show is the only display commit. Rebuild appears for a stale preview. Restore previous content and the uncropped source are in Image details. Missing assets, uncertain uploads and refused commands remain explicit.
+Fit, Show image and Discard belong to the pending image. Applied/preview comparison controls belong to the shared wall stage and work in Images and Arrange. Show is the only display commit. Rebuild appears for a stale preview. Restore previous content sits with the pending-content actions and restores content only; the uncropped source belongs in Image details. Missing assets, uncertain uploads and refused commands remain explicit.
 
 ### Arrange
 

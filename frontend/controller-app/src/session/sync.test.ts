@@ -256,3 +256,22 @@ it('malformed config devices block writes without a fallback masking the failed 
   expect(transport).toHaveBeenCalledTimes(1);
   expect(await session.request('PUT', '/api/v3/scene', {})).toEqual({ kind: 'refused-locally', reason: 'unsupported' });
 });
+
+
+it('updates and clears battery telemetry across live device transitions', () => {
+  const { state, sync } = harness();
+  sync.start();
+  const socket = FakeSocket.sockets[0]!;
+  socket.message({ type: 'device_online', device: deviceFixture(A, { battery: { percent: 19, charging: false } }) });
+  expect(state.roster[A]?.battery).toEqual({ percent: 19, charging: false });
+  socket.message({ type: 'device_updated', device: deviceFixture(A, { battery: { percent: 9, charging: true } }) });
+  expect(state.roster[A]?.battery).toEqual({ percent: 9, charging: true });
+  socket.message({ type: 'device_updated', device: { ...deviceFixture(A), battery: { percent: 101, charging: false } } });
+  expect(state.roster[A]?.battery).toBeNull();
+  expect(state.roster[A]?.online).toBe(true);
+  socket.message({ type: 'device_updated', device: deviceFixture(A, { battery: { percent: 5, charging: false } }) });
+  socket.message({ type: 'device_offline', device_id: A, last_seen: 'now' });
+  expect(state.roster[A]).toMatchObject({ online: false, battery: null });
+  socket.message({ type: 'device_online', device: deviceFixture(A) });
+  expect(state.roster[A]?.battery).toBeNull();
+});

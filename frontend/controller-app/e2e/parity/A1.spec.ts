@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { ConfigSchema } from '../../src/api/config';
 import { GridPreviewSchema } from '../../src/api/grid';
 import { test, expect } from '../fixtures';
@@ -15,7 +15,6 @@ test('A1 Grid preview then apply for 1×3, 2×3, 3×2, 2×2 with a trailing hole
   await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Build grid', exact: true });
   const colors = [[224, 48, 64], [32, 160, 224], [40, 190, 90], [220, 170, 20], [180, 60, 200], [20, 180, 180]];
-  await mkdir('/tmp/U21-shots', { recursive: true });
   for (const [caseIndex, shape] of [
     { columns: 1, rows: 3, count: 3 }, { columns: 2, rows: 3, count: 6 },
     { columns: 3, rows: 2, count: 6 }, { columns: 2, rows: 2, count: 3 },
@@ -57,7 +56,7 @@ test('A1 Grid preview then apply for 1×3, 2×3, 3×2, 2×2 with a trailing hole
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         expect((await axe(page)).violations).toEqual([]);
         expect(await page.locator('.btn-primary:visible').count()).toBe(1);
-        await page.screenshot({ path: `/tmp/U21-shots/builder-${info.project.name}-${theme}.png` });
+        await page.screenshot({ path: info.outputPath(`builder-${info.project.name}-${theme}.png`) });
       }
     }
     const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v3/grid/preview');
@@ -90,7 +89,7 @@ test('A1 Grid preview then apply for 1×3, 2×3, 3×2, 2×2 with a trailing hole
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         expect((await axe(page)).violations).toEqual([]);
         expect(await page.locator('.btn-primary:visible').count()).toBe(1);
-        await page.screenshot({ path: `/tmp/U21-shots/preview-${info.project.name}-${theme}.png` });
+        await page.screenshot({ path: info.outputPath(`preview-${info.project.name}-${theme}.png`) });
       }
     }
     const applyResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v3/grid');

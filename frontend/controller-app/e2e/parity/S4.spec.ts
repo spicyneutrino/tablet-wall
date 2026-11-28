@@ -1,10 +1,9 @@
-import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Page, WebSocketRoute } from '@playwright/test';
-import { test, expect } from '../fixtures';
+import { test, expect, isOfflineNetworkDiagnostic } from '../fixtures';
 
 test.use({ serverScope: 'parity-S4' });
-test('S4 Within 2 s of a tablet going offline, the header names it, its board row says Offline, its stage tile shows an Offline label, and the board order does not change', async ({ page, browser, server, api, tablets, guard, axe }, info) => {
+test('S4 Within 2 s of a tablet going offline, the header names it, its board row says Offline, its stage tile shows an Offline label, and the board order does not change', async ({ page, browser, browserName, server, api, tablets, guard, axe }, info) => {
   test.setTimeout(180_000);
   await guard(page);
   const fleet = await tablets(4);
@@ -21,7 +20,6 @@ test('S4 Within 2 s of a tablet going offline, the header names it, its board ro
   const lastId = await rows.last().getAttribute('data-device-id');
   const last = fleet.find(tablet => tablet.id === lastId);
   if (!last) throw new Error('Expected the fourth board row to have a real tablet.');
-  await mkdir('/tmp/u23-shots', { recursive: true });
   async function capture(target: Page, state: string) {
     for (const theme of ['light', 'dark']) {
       const toggle = target.getByRole('button', { name: /^Theme:/ });
@@ -31,10 +29,10 @@ test('S4 Within 2 s of a tablet going offline, the header names it, its board ro
       await target.mouse.move(0, 0);
       await target.evaluate(() => window.scrollTo(0, 0));
       expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await target.screenshot({ path: `/tmp/u23-shots/${state}-${width}-${theme}.png`, fullPage: true, animations: 'disabled' });
-      await target.locator('#tablet-health').screenshot({ path: `/tmp/u23-shots/${state}-${width}-${theme}-board.png`, animations: 'disabled' });
+      await target.screenshot({ path: info.outputPath(`${state}-${width}-${theme}.png`), fullPage: true, animations: 'disabled' });
+      await target.locator('#tablet-health').screenshot({ path: info.outputPath(`${state}-${width}-${theme}-board.png`), animations: 'disabled' });
       expect((await axe(target)).violations, `${state}/${width}/${theme} axe`).toEqual([]);
-      console.log(`${state}/${width}/${theme}: axe 0; /tmp/u23-shots/${state}-${width}-${theme}.png`);
+      console.log(`${state}/${width}/${theme}: axe 0`);
     }
   }
   await capture(page, 'online');
@@ -58,11 +56,14 @@ test('S4 Within 2 s of a tablet going offline, the header names it, its board ro
   try {
     const disconnectedPage = await context.newPage();
     const errors: string[] = [], warnings: string[] = [];
+    let disconnected = false;
     disconnectedPage.on('pageerror', error => errors.push(error.message));
     disconnectedPage.on('console', message => {
-      if (message.type() === 'error' || message.type() === 'warning') warnings.push(message.text());
+      if (message.type() !== 'error' && message.type() !== 'warning') return;
+      const text = message.text();
+      if (disconnected && isOfflineNetworkDiagnostic(text, browserName)) return;
+      warnings.push(text);
     });
-    let disconnected = false;
     const sockets: WebSocketRoute[] = [];
     await disconnectedPage.routeWebSocket('**/ws/controller?protocol=3', socket => {
       if (disconnected) return;
@@ -78,10 +79,11 @@ test('S4 Within 2 s of a tablet going offline, the header names it, its board ro
     await expect(disconnectedPage.getByRole('heading', { name: 'Next step: wait for the server' })).toBeVisible();
     await expect(disconnectedPage.locator('#tablet-health .state')).toHaveText(['Unknown', 'Unknown', 'Unknown', 'Unknown']);
     await capture(disconnectedPage, 'unreachable');
-    expect(errors).toEqual([]);
-    expect(warnings.every(message => /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|WebSocket.*(closed|failed)|net::ERR_FAILED/.test(message)), warnings.join('\n')).toBe(true);
     await context.setOffline(false);
+    disconnected = false;
     await disconnectedPage.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(disconnectedPage.locator('#tablet-health .state-ok')).toHaveCount(4, { timeout: 5000 });
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([]);
   } finally { await context.close(); }
 });

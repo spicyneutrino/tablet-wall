@@ -1,0 +1,1366 @@
+{
+ "a/light/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   57
+  ]
+ },
+ "a/light/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/light/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 13,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[y=\"108\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"137\"] :: Element's background color could not be determined because element contains an image node",
+     "text[data-px=\"16\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-109\"] :: Element's background color could not be determined because element contains an image node"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   88
+  ]
+ },
+ "a/light/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-108.91542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.61282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.61542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-64.31282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.46542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.16282552083332\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-87.86542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.56282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.941263834635416\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/light/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   56
+  ]
+ },
+ "a/light/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   35
+  ]
+ },
+ "a/light/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   38
+  ]
+ },
+ "a/light/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   46
+  ]
+ },
+ "a/light/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 10,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[y=\"108\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"137\"] :: Element's background color could not be determined because element contains an image node",
+     "text[data-px=\"16\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-109\"] :: Element's background color could not be determined because element contains an image node",
+     ".content-start > .t-body :: Element's background color could not be determined because it partially overlaps other elements"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/light/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-89.37598430926982\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-53.07598430926983\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-69.92598430926982\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-68.32598430926983\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-23.338748403695917\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   40
+  ]
+ },
+ "a/light/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   41
+  ]
+ },
+ "a/light/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   24
+  ]
+ },
+ "a/dark/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   57
+  ]
+ },
+ "a/dark/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/dark/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 13,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[y=\"108\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"137\"] :: Element's background color could not be determined because element contains an image node",
+     "text[data-px=\"16\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-109\"] :: Element's background color could not be determined because element contains an image node"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   88
+  ]
+ },
+ "a/dark/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-108.91542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.61282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.61542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-64.31282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.46542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.16282552083332\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-87.86542765299478\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.56282552083333\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.941263834635416\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/dark/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-107.71289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-98.5875010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-106.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.26289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-79.1375010172526\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.66289122899374\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-77.53750101725261\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-9.827343304951988\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   56
+  ]
+ },
+ "a/dark/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   35
+  ]
+ },
+ "a/dark/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   38
+  ]
+ },
+ "a/dark/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   46
+  ]
+ },
+ "a/dark/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 10,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[y=\"108\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"137\"] :: Element's background color could not be determined because element contains an image node",
+     "text[data-px=\"16\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-109\"] :: Element's background color could not be determined because element contains an image node",
+     ".content-start > .t-body :: Element's background color could not be determined because it partially overlaps other elements"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   61
+  ]
+ },
+ "a/dark/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-89.37598430926982\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-53.07598430926983\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-69.92598430926982\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-68.32598430926983\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-23.338748403695917\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   40
+  ]
+ },
+ "a/dark/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-92.43854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.98854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.38854878175192\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.082121950288062\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   41
+  ]
+ },
+ "a/dark/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   24
+  ]
+ },
+ "b/light/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   29
+  ]
+ },
+ "b/light/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   22
+  ]
+ },
+ "b/light/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 11,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"86.93146604340652\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/light/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.43757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-103.17643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-74.13757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-66.87643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.98757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.72643715769973\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.38757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-82.12643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-7.819683743506362\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/light/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   23
+  ]
+ },
+ "b/light/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   11
+  ]
+ },
+ "b/light/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   27
+  ]
+ },
+ "b/light/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   20
+  ]
+ },
+ "b/light/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 7,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"67.55982163316747\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   19
+  ]
+ },
+ "b/light/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-86.5432813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-50.243281321608606\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-67.0932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-65.4932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-25.42600323670944\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   19
+  ]
+ },
+ "b/light/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/light/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   10
+  ]
+ },
+ "b/dark/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   29
+  ]
+ },
+ "b/dark/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   22
+  ]
+ },
+ "b/dark/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 11,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"86.93146604340652\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/dark/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.43757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-103.17643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-74.13757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-66.87643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.98757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.72643715769973\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.38757206238422\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-82.12643715769974\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-7.819683743506362\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/dark/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 9,
+    "t": [
+     "text[x=\"-110.01239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-102.46034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-90.56239274123618\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-83.01034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.96239274123619\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.41034566945042\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.132973769615436\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   23
+  ]
+ },
+ "b/dark/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   11
+  ]
+ },
+ "b/dark/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   27
+  ]
+ },
+ "b/dark/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   20
+  ]
+ },
+ "b/dark/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 7,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"67.55982163316747\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   19
+  ]
+ },
+ "b/dark/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-86.5432813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-50.243281321608606\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-67.0932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-65.4932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-25.42600323670944\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   19
+  ]
+ },
+ "b/dark/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   21
+  ]
+ },
+ "b/dark/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   10
+  ]
+ },
+ "c/light/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   44
+  ]
+ },
+ "c/light/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   39
+  ]
+ },
+ "c/light/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 11,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"0\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"86.05675716915646\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   45
+  ]
+ },
+ "c/light/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-107.13911473042256\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.62114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-70.83911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-61.32114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-87.68911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-78.17114059860641\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.08911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-76.57114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-10.25012598810969\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   45
+  ]
+ },
+ "c/light/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 17,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element",
+     ".float > .callout-title :: Element's background color could not be determined because it is overlapped by another element",
+     ".mt-1 :: Element's background color could not be determined because it is overlapped by another element",
+     ".float > .btn-primary.mt-2.btn :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   47
+  ]
+ },
+ "c/light/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   25
+  ]
+ },
+ "c/light/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   40
+  ]
+ },
+ "c/light/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   35
+  ]
+ },
+ "c/light/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 7,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"67.55982163316747\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   41
+  ]
+ },
+ "c/light/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-86.5432813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-50.243281321608606\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-67.0932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-65.4932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-25.42600323670944\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   43
+  ]
+ },
+ "c/light/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   44
+  ]
+ },
+ "c/light/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   22
+  ]
+ },
+ "c/dark/1440/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   44
+  ]
+ },
+ "c/dark/1440/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   39
+  ]
+ },
+ "c/dark/1440/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 11,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"0\"] :: Element's background color could not be determined because element contains an image node",
+     "text[x=\"86.05675716915646\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   45
+  ]
+ },
+ "c/dark/1440/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 14,
+    "t": [
+     "text[x=\"-107.13911473042256\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-97.62114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-70.83911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-61.32114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-87.68911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-78.17114059860641\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-86.08911473042255\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-76.57114059860642\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-10.25012598810969\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   45
+  ]
+ },
+ "c/dark/1440/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 17,
+    "t": [
+     "text[x=\"-109.18141931069864\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-101.06081147065035\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-108.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-100.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-89.73141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-81.61081147065033\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-88.13141931069863\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-80.01081147065034\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-8.745269981590477\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-92.3313395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-91.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.8813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-71.2813395608475\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.161118218322905\"] :: Element's background color could not be determined because it is overlapped by another element",
+     ".float > .callout-title :: Element's background color could not be determined because it is overlapped by another element",
+     ".mt-1 :: Element's background color could not be determined because it is overlapped by another element",
+     ".float > .btn-primary.mt-2.btn :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   47
+  ]
+ },
+ "c/dark/1440/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   25
+  ]
+ },
+ "c/dark/390/main": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   40
+  ]
+ },
+ "c/dark/390/selected": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   35
+  ]
+ },
+ "c/dark/390/measure": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 7,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"0\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"67.55982163316747\"] :: Element's background color could not be determined because it is overlapped by another element",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   41
+  ]
+ },
+ "c/dark/390/arrange": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-86.5432813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-50.243281321608606\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-67.0932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-65.4932813216086\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-25.42600323670944\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   43
+  ]
+ },
+ "c/dark/390/recovery": {
+  "violations": [],
+  "cc_incomplete": [
+   {
+    "n": 5,
+    "t": [
+     "text[x=\"-91.6093305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-90.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-72.1593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-70.5593305515091\"] :: Element content is too short to determine if it is actual text content",
+     "text[x=\"-21.693124856782767\"] :: Element's background color could not be determined because it is overlapped by another element"
+    ]
+   }
+  ],
+  "cc_pass_nodes": [
+   44
+  ]
+ },
+ "c/dark/390/firstrun": {
+  "violations": [],
+  "cc_incomplete": [],
+  "cc_pass_nodes": [
+   22
+  ]
+ }
+}

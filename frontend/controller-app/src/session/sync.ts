@@ -113,9 +113,9 @@ export function createSync(deps: Dependencies) {
         if (update.type !== 'device_updated') state.connectionVersions[id] = (state.connectionVersions[id] || 0) + 1;
         if (update.type === 'device_removed') delete state.roster[id];
         else if (update.type === 'device_online' || update.type === 'device_updated') {
-          const merged = { ...state.roster[id], ...update.device };
+          const merged = { ...state.roster[id], ...update.device, battery: update.device.battery ?? null };
           state.roster[id] = update.device.render ? observeDevice(merged, deps.now()) : merged;
-        } else if (state.roster[id]) state.roster[id] = { ...state.roster[id], online: false };
+        } else if (state.roster[id]) state.roster[id] = { ...state.roster[id], online: false, battery: null };
         state.rosterCheckedAt = new Date().toISOString(); state.rosterError = null;
         if (state.operatorConfig) {
           state.operatorConfig = { ...state.operatorConfig, runtime: { ...state.operatorConfig.runtime, devices: state.roster } };

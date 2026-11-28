@@ -12,10 +12,12 @@ uncertainty. Confirm actual models; a matching screen signature is a suggestion.
 A new ruler measurement is optional. Without one, label the trial approximate.
 Do not infer a 2 mm seam result from generated coordinates or photographs alone.
 
-1. Run the integration branch `work/tablet-wall-readiness`, rather than `main`.
-   Record `git rev-parse HEAD`, `git branch --show-current` and
-   `git status --porcelain`. Application `29148ec` passed software acceptance;
-   later commits may contain preparation documentation. Keep the exact trial SHA.
+1. Run the current merged controller from `main`. Record
+   `git rev-parse HEAD`, `git branch --show-current`, and
+   `git status --porcelain` from the checkout that will launch the trial.
+   Read the entry script path in `frontend/controller/app/index.html`. Run
+   `sha256sum frontend/controller/app/assets/*.js` and record the SHA-256
+   of that entry script in `application.controller_bundle_sha256`.
 2. Save the existing arrangement under a name. Make and verify a snapshot using
    [runbook §9](../../deploy/IMAGE-WALL-RUNBOOK.md#9-back-up). Record the snapshot
    directory, database SHA-256, revision and content scope printed by `verify`.
@@ -32,19 +34,24 @@ Do not infer a 2 mm seam result from generated coordinates or photographs alone.
 
 ```sh
 snapshot=/absolute/backups/verified-wall-snapshot
-trial_root=$(mktemp -d /var/tmp/tablet-wall-trial.XXXXXX)
-mkdir "$trial_root/data"
-uv run python deploy/backup.py verify --src "$snapshot"
+trial_root=$(mktemp -d /var/tmp/tablet-wall-trial.XXXXXX) &&
+mkdir "$trial_root/data" &&
+uv run python deploy/backup.py verify --src "$snapshot" &&
 uv run python deploy/backup.py restore --src "$snapshot" \
   --db "$trial_root/data/wall.db" --assets "$trial_root/data/assets" \
-  --media "$trial_root/data/media"
-uv run python -m deploy.hotspot --data-dir "$trial_root/data" \
+  --media "$trial_root/data/media" &&
+uv run python -m deploy.hotspot --https --data-dir "$trial_root/data" \
   --config "$trial_root/hotspot.json" --backend-port 18000 --tablet-port 18080
 ```
 
 Stop if verify or restore fails; do not continue to the launcher.
-The new directory is under `/var/tmp` so the host-reboot observation does not
-rely on `/tmp` surviving a reboot. Retain the exact path outside the shell.
+The HTTPS profile prints the public CA path and fingerprint. Install and fully
+trust that certificate on every trial tablet before opening the URL; a
+certificate warning is a failed trust step. The same launcher accepts `--http`
+for a plain-HTTP fallback, which cannot provide battery telemetry or the screen
+wake lock. Record which profile ran. The new directory is under `/var/tmp` so
+the host-reboot observation does not rely on `/tmp` surviving a reboot. Retain
+the exact path outside the shell.
 The launcher requires an existing active hotspot and its documented prerequisites.
 Do not change the working launcher's saved configuration. Copy the exact printed
 origins, SSID, interface and data paths into the record. Different ports create a
@@ -58,18 +65,47 @@ run only the launcher command again. Do not run `mktemp`, restore the old
 snapshot again, or recreate the trial data. Those actions would test a different
 installation or discard the arrangements changed during the trial.
 
-Open the printed operator URL ending in `/controller/physical.html`. On each
+Open the printed operator URL ending in `/controller/app/`. On each
 trial tablet, open the printed `/client/` address. Confirm the actual model,
-identify/name each tablet and copy its full persistent ID from its card. Capture
+then identify and name each tablet. Read the full persistent ID from the
+operator origin's `/devices` JSON, matching by tablet name and number. Capture
 OS/browser versions, orientation, launch mode, viewport/zoom, pinned profile and
 calibration revisions, and OS power settings. Arrange the logical 1×4 baseline
 in the trial copy, then save it before applying measured layouts.
 
-Use **Wall → Colours and continuity checks → Wall-sized grid** after committing
-a measured layout. The image has 50 mm intervals and labelled corners. Also use
-a marked-border image and a real poster. Declare seam/scale targets and measurement
-uncertainty before measuring. The 2 mm seam target is separate from the provisional
-3 mm model uncertainty; passing one must not be assumed from the other.
+## Check the previously blank iPad first
+
+Place the affected iPad and a second tablet in the isolated trial. Show the
+original poster and open the normal `/client/` page on the affected iPad.
+Observe it on first load, after changing Fit and Fill, after exiting and
+re-entering fullscreen, and after reconnecting. For each step record the
+tablet's label, browser and iPadOS version, launch mode, scene revision,
+controller status, and the actual panel output. Take a photo if the panel
+is blank. If the controller reports a current image while the panel is blank,
+pause the acceptance checks and capture the photo and controller diagnostics
+before trying to recover. Record any reload, rotation, or fullscreen toggle
+needed for recovery. Keep this record with the trial, even if the issue does
+not recur.
+
+## Measure seams and scale
+
+After applying each measured arrangement, open **Tests**, select
+**Calibration grid**, then select **Show on wall**. The server builds the
+image from the committed wall bounds with 50 mm intervals and labelled
+corners. Show it again after changing the wall bounds. Use a marked-border
+image and a real poster as additional checks.
+
+Declare the scale tolerance and measurement uncertainty before taking readings.
+Hold a straightedge along the centre of a grid line on one screen and extend it
+across the bezel gap. At the neighbouring active edge, use a millimetre ruler
+to measure the perpendicular offset between the straightedge and the centre of
+the matching line. Use horizontal lines across side-by-side seams and vertical
+lines across stacked seams. Compare each offset with the 2 mm target. On each
+model, measure a full 50 mm interval between adjacent lines in both axes and
+compare the interval error with the declared scale tolerance. Record the
+observed values and ruler uncertainty. For a pass, the absolute error plus
+uncertainty must fit within the declared tolerance. Provisional 3 mm model
+uncertainty does not substitute for a ruler reading.
 
 ## Canonical checklist
 
@@ -98,7 +134,7 @@ remains in the record after a successful retry; record the retry separately.
 | H18 | Kiosk and power controls | Actual OS settings recorded, screen stays usable under the observed conditions, and the exit path is known. |
 | HW-JOIN | Join and Identify | Every real tablet appears once; Identify flashes its intended number/name; reload retains the trial identity. |
 | HW-FIT | Fit and Fill | Marked source borders/corners and observed bars, crop, bezels and gaps match the preview across the wall. |
-| HW-AUTH | Authenticated deployment only | Record a real tablet sign-in/expiry/recovery and denied operator ingress. For profile A mark not run with “Unauthenticated HTTP profile”; do not imply auth passed. |
+| HW-AUTH | Authenticated deployment only | Record a real tablet sign-in/expiry/recovery and denied operator ingress. For profile A mark not run with “Unauthenticated trusted-hotspot profile (HTTP or HTTPS)”; do not imply auth passed. |
 
 The previous checklist's **Model and viewport** check is retained in preparation,
 the device entries and H6. Its **Mixed devices** check is retained in H4 and H5:
@@ -150,6 +186,47 @@ curl --connect-timeout 3 --max-time 5 -o /dev/null -w '%{http_code}\n' \
 The first two must return 403. The third must fail to connect or time out, with
 no HTTP response. Any HTTP response from the direct backend fails H16. Keep the
 peer's command output, exit codes, network identity and the launcher's origins.
+
+## Optional battery telemetry observation
+
+This is a discretionary observation, **not** a TWR-17 gate. It adds no checklist
+row and no field to the trial JSON. Battery status is a raw browser signal, not a
+measurement of panel behaviour or a guarantee that a tablet will stay on.
+
+Capability must be checked on the actual device, not inferred from an automated
+or emulated run (headless Chromium, a simulator or a desktop browser proves
+nothing here):
+
+- The Battery Status API requires a secure context. Use the launcher's
+  `--https` profile with its CA trusted on the tablet. On the plain LAN HTTP
+  profile (`--http`), record the battery as "no observation". A certificate
+  warning is not a secure context and must be fixed, not bypassed.
+- **Safari on iPad does not expose it** — WebKit does not implement the API. An
+  iPad reports no battery even over HTTPS.
+- On **Android**, availability depends on the browser or WebView provider.
+  Confirm the browser build, origin scheme, and power state on the physical
+  tablet.
+- A browser may withhold, round or freeze the value. A report of 100% while
+  charging can also be the browser's default when it has no measurement.
+  When a reading is absent, the wall keeps showing the image and the
+  controller shows "Unavailable".
+
+When a reading is present, observe the warning behaviour on the physical device
+without changing its power settings: the tablet shows a local charge prompt below
+**10%** while discharging, and the controller shows **Low** below **20%** and
+**Critical** below **10%**, both only while discharging. A Low or Critical
+reading raises that tablet's operator attention, so the wall header shows a
+warning even when every tablet is showing; its status cause names the battery
+state for assistive technology.
+A charging device shows no warning. The tablet facts label a 100% charging
+reading as **Full or browser default**, because that can be the browser's
+fabricated default rather than a measurement. Record the observed percentages,
+browser/origin and power state, and which devices offered no reading. A missing
+or stale value is `null`, not zero.
+
+Keep any notes or captures with the trial evidence if performed. Do not change
+the required gates above or add fields to
+[the JSON template](TWR-17-TRIAL-RECORD.template.json) for this observation.
 
 ## Trial record contract
 

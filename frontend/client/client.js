@@ -2687,15 +2687,7 @@
             refreshRenderReport();
             if (clockRefreshTimer === null) sendClockSample();
             wakeLock.retry();
-            try {
-                if (socket.readyState === WebSocket.OPEN) {
-                    socket.send(
-                        JSON.stringify({ type: "heartbeat", wake_lock: wakeLock.state() })
-                    );
-                }
-            } catch (err) {
-                warn("heartbeat send failed", err);
-            }
+            sendHeartbeat(wakeLock.state());
         }, ms);
     }
 
@@ -2796,13 +2788,125 @@
     }
 
     var wakeLock = createWakeLock(function (state) {
-        if (!activeSocket || activeSocket.readyState !== 1) return;
-        try {
-            activeSocket.send(JSON.stringify({ type: "heartbeat", wake_lock: state }));
-        } catch (err) {
-            warn("could not report the wake lock", err);
-        }
+        sendHeartbeat(state);
     });
+
+    /* ------------------------------------------------------------------ */
+    /* Battery status (optional Battery Status API)                       */
+    /* ------------------------------------------------------------------ */
+
+    /* Best effort only: a missing API, an insecure origin, a rejection, a
+     * throw or an out-of-range reading leaves `batteryStatus` null, which
+     * makes every heartbeat omit the field. No extra socket, no polling
+     * timer, no time-to-empty estimate and no fingerprinting. Level and
+     * charging are the only readings. */
+    var BATTERY_CRITICAL_PERCENT = 10; /* below this, a discharging tablet nags */
+    var BATTERY_EPSILON = 1e-9; /* 0.29 * 100 === 28.999999999999996 */
+
+    var batteryNoticeEl = document.getElementById("battery-notice");
+    var batteryManager = null;
+    var batteryStatus = null; /* { percent, charging } | null */
+    var lastBatterySignature = "";
+
+    function batterySignature(status) {
+        return status ? status.percent + ":" + (status.charging ? "c" : "d") : "";
+    }
+
+    function normaliseBattery(level, charging) {
+        if (typeof level !== "number" || !Number.isFinite(level) || level < 0 || level > 1) return null;
+        if (typeof charging !== "boolean") return null;
+        var percent = Math.floor(level * 100 + BATTERY_EPSILON);
+        if (percent < 0) percent = 0;
+        if (percent > 100) percent = 100;
+        return { percent: percent, charging: charging };
+    }
+
+    function updateBatteryNotice() {
+        if (!batteryNoticeEl) return;
+        var low = !!batteryStatus && !batteryStatus.charging &&
+            batteryStatus.percent < BATTERY_CRITICAL_PERCENT;
+        batteryNoticeEl.hidden = !low;
+        if (low) {
+            var text = "Please charge \u00b7 Battery " + batteryStatus.percent + "%";
+            if (batteryNoticeEl.textContent !== text) batteryNoticeEl.textContent = text;
+        } else if (batteryNoticeEl.textContent) {
+            /* Clear on hide so returning to the same percentage rewrites the
+             * live region and is announced again. */
+            batteryNoticeEl.textContent = "";
+        }
+    }
+
+    function setBatteryStatus(next) {
+        batteryStatus = next;
+        updateBatteryNotice();
+    }
+
+    /* Every heartbeat goes through here. The interval, the wake-lock report,
+     * a battery change and the initial welcome report all use it, so the
+     * server sees one consistent shape and the dedupe state tracks the last
+     * frame sent. */
+    function sendHeartbeat(wakeState) {
+        if (!activeSocket || activeSocket.readyState !== 1) return false;
+        var frame = { type: "heartbeat", wake_lock: wakeState };
+        if (batteryStatus) {
+            frame.battery = { percent: batteryStatus.percent, charging: batteryStatus.charging };
+        }
+        try {
+            activeSocket.send(JSON.stringify(frame));
+        } catch (err) {
+            warn("heartbeat send failed", err);
+            return false;
+        }
+        lastBatterySignature = batterySignature(batteryStatus);
+        return true;
+    }
+
+    /* Event-driven reports are deduplicated; the periodic heartbeat always
+     * carries the current value regardless of this gate. */
+    function sendBatteryUpdate() {
+        if (!activeSocket || activeSocket.readyState !== 1) return;
+        if (batterySignature(batteryStatus) === lastBatterySignature) return;
+        sendHeartbeat(wakeLock.state());
+    }
+
+    function readBatteryManager() {
+        var next = null;
+        if (batteryManager) {
+            try {
+                next = normaliseBattery(batteryManager.level, batteryManager.charging);
+            } catch (err) {
+                next = null;
+            }
+        }
+        setBatteryStatus(next);
+    }
+
+    function probeBattery() {
+        if (window.isSecureContext !== true) return;
+        var nav = typeof navigator !== "undefined" ? navigator : null;
+        if (!nav || typeof nav.getBattery !== "function") return;
+        var pending;
+        try {
+            pending = nav.getBattery();
+        } catch (err) {
+            return;
+        }
+        if (!pending || typeof pending.then !== "function") return;
+        Promise.resolve(pending).then(function (manager) {
+            if (!manager || typeof manager !== "object") return;
+            batteryManager = manager;
+            if (typeof manager.addEventListener === "function") {
+                ["levelchange", "chargingchange"].forEach(function (type) {
+                    manager.addEventListener(type, function () {
+                        readBatteryManager();
+                        sendBatteryUpdate();
+                    });
+                });
+            }
+            readBatteryManager();
+            sendBatteryUpdate();
+        }).catch(function () { /* rejected: stay unavailable */ });
+    }
 
     function applyColor(color) {
         if (typeof color !== "string" || color.length === 0) return;
@@ -4679,6 +4783,11 @@
             storeDeviceNumber(deviceNumber);
             resetBackoff();
             startHeartbeat(socket, frame.heartbeat_interval_ms);
+            /* The server clears battery telemetry when a socket is replaced.
+             * Re-read before reporting so a reading frozen while the page was
+             * suspended is never republished as fresh on the new socket. */
+            readBatteryManager();
+            if (batteryStatus) sendHeartbeat(wakeLock.state());
             setStatus("connected");
             socketConnected = true;
             /* The welcome can change the number on a reconnect while the
@@ -4874,6 +4983,8 @@
             await sleep(nextDelay());
         }
     }
+
+    probeBattery();
 
     /* Never let a rejection escape to the console unhandled. */
     run().catch(function (err) {

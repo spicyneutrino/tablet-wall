@@ -276,6 +276,42 @@ body:has(#hud[data-placed="false"]) {
 }
 
 /*
+ * Local low-battery notice. A quiet pill over the wall surface, shown only
+ * while the tablet is critically low and discharging. It sits above the
+ * canvas and the status HUD (a narrow screen can overlap both at the top),
+ * but below the full-screen calibration and Identify overlays, and never
+ * takes a tap, so it cannot interfere with either. Fixed positioning keeps
+ * it out of the document flow, so the wall layout never shifts.
+ */
+#battery-notice {
+    position: fixed;
+    left: 50%;
+    top: 16px; /* fallback for browsers without max() */
+    top: max(16px, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    z-index: 35;
+    box-sizing: border-box;
+    max-width: calc(100vw - 32px);
+    padding: 0.5em 1em;
+    border-radius: 999px;
+    background: rgba(69, 10, 10, 0.88);
+    border: 1px solid #fca5a5;
+    color: #fef2f2;
+    font-size: 18px; /* fallback for browsers without clamp() */
+    font-size: clamp(14px, 2.1vh, 20px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+#battery-notice[hidden] {
+    display: none;
+}
+
+/*
  * The local video-enable action. A finger-sized, high-contrast pill so it can
  * be found and pressed from a distance when the browser withheld activation.
  * client.js owns its visibility, label and focus.

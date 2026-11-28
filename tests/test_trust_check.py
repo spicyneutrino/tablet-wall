@@ -102,11 +102,18 @@ def pki(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path | str]:
 
 
 def _expected_status(method: str, path: str) -> int:
-    allowed, denied = trust_check.tablet_routes()
+    allowed, denied = trust_check.tablet_routes("https://tablet.test")
     for probe in (*allowed, *denied):
         if probe.method == method and probe.path == path:
             return probe.expected
     return 403
+
+
+def test_the_device_websocket_probe_presents_the_tablet_origin():
+    allowed, _ = trust_check.tablet_routes("https://tablet.example:8443")
+    probe = next(probe for probe in allowed if probe.name == "device-websocket")
+
+    assert probe.headers == (("Origin", "https://tablet.example:8443"),)
 
 
 def _handler(role: str, *, leak: bool, operator_ok: bool):

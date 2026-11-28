@@ -1,4 +1,3 @@
-import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Request } from '@playwright/test';
 import { expect, test } from '../fixtures';
@@ -16,7 +15,6 @@ function summary(request: Request) {
 
 test('P1 Opt-in shows the playlist controls. Editing and saving the playlist sends `If-Match` with the playlist ETag. A stale ETag gives 412 and keeps the edits', async ({ server, api, page, writes, guard, axe }, info) => {
   test.setTimeout(120_000);
-  await mkdir('/tmp/U30-shots', { recursive: true });
   await guard(page, { allow: [/\/api\/v3\/playlist/] });
   const first = await api.upload(twoColour);
   const second = await api.upload(flyer);
@@ -103,7 +101,7 @@ test('P1 Opt-in shows the playlist controls. Editing and saving the playlist sen
       document.documentElement.dataset.theme = value;
     }, theme);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `/tmp/U30-shots/playlist-${info.project.name}-${theme}.png` });
+    await page.screenshot({ path: info.outputPath(`playlist-${info.project.name}-${theme}.png`) });
   }
   expect((await axe(page)).violations).toEqual([]);
 

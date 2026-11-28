@@ -2,6 +2,7 @@ import type { WallStore } from './store';
 import { arrangementDirty, createArrangement } from './drafts/arrangement';
 import { contentReducer } from './drafts/content';
 import { formBaseline, formKey, tabletFormReducer } from './drafts/tabletForms';
+import { reconcilePreviousContent } from './previousContent';
 
 export function reconcile(state: WallStore): Partial<WallStore> {
   const { config, etag } = state.server;
@@ -20,5 +21,5 @@ export function reconcile(state: WallStore): Partial<WallStore> {
   if (content.selection && content.baseEtag !== etag) {
     content = content.savedScene ? contentReducer(content, { type: 'discard' }) : { ...content, conflict: true };
   }
-  return { arrangement, forms, grid, content };
+  return { arrangement, forms, grid, content, ...reconcilePreviousContent(state) };
 }

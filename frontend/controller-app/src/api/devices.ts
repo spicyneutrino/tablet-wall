@@ -25,11 +25,13 @@ export const RenderEvidenceSchema = z.looseObject({ state: z.enum(['displayed', 
   accepted_status: z.string().nullable(), received_at: z.number().nullable(), age_ms: z.number().nonnegative().nullable(), reason: z.string().nullable() });
 export const IdentifyStateSchema = z.looseObject({ command_id: z.string(), state: z.string(), duration_ms: z.int().positive(),
   remaining_ms: z.number().nonnegative(), active: z.boolean() });
+export const BatterySchema = z.looseObject({ percent: z.int().min(0).max(100), charging: z.boolean() });
 export const DeviceStatusSchema = z.looseObject({ online: z.boolean(), protocol: z.int().positive().nullable(), caps: z.array(z.string()),
   number: z.int().positive().nullish(), label: z.string().nullish(), last_seen: z.string().nullish(), viewport: ViewportSchema.nullish(),
   mapping: MappingSchema.optional(), render: RenderEvidenceSchema.optional(), identify: IdentifyStateSchema.nullish(),
   connection_id: z.string().optional(), model_suggestions: z.array(z.string()).optional(),
-  wake_lock: z.enum(['held', 'released', 'unsupported', 'insecure', 'denied']).nullish() });
+  wake_lock: z.enum(['held', 'released', 'unsupported', 'insecure', 'denied']).nullish(),
+  battery: BatterySchema.nullish().catch(null) });
 export const DeviceSchema = DeviceStatusSchema.extend({ device_id: DeviceIdSchema, width: z.int().positive(), height: z.int().positive(),
   type: z.string(), color: HexColorSchema.nullable(), screen_width: z.int().positive().nullish(), screen_height: z.int().positive().nullish(),
   screen_dpr: z.number().positive().nullish(), platform_family: z.enum(['ios', 'android', 'other']).nullish(), render_seq: z.int().nonnegative().optional() });

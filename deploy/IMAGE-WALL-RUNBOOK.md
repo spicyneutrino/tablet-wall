@@ -7,13 +7,13 @@ root and `uv`.
 
 For the consolidated implementation's real-tablet acceptance, use the
 [isolated trial procedure and canonical checklist](../docs/tablet-wall-readiness/HARDWARE-ACCEPTANCE.md).
-It restores a verified snapshot to new paths, selects the integration-branch
-commit, uses separate launcher configuration/ports, and records all observations.
+It runs the merged controller from `main`, restores a verified snapshot to new
+paths, uses separate launcher configuration and ports, and records observations.
 
-This handoff describes software candidate
-`efadb0fdc34ae13b21d880004a95a602d9ba33b8`. The software freeze and the
-all-MISSING hardware packet are accepted records; they do not establish
-hardware acceptance. `rollout_ready` and `deployed` remain `false`.
+The earlier software freeze at `efadb0fdc34ae13b21d880004a95a602d9ba33b8`
+and its hardware packet are historical records. Record the current checkout
+and controller bundle hash for each trial. `rollout_ready` and `deployed`
+remain `false`.
 Native assistive technology, native zoom, IME, real-tablet TLS trust, live
 ingress, and all hardware gates remain MISSING.
 
@@ -41,23 +41,37 @@ share the review-package root. They are external evidence, not shipped files.
 - Pick a data directory with room for `wall.db`, `assets/`, `media/`, and the
   two logs. The default is `~/.local/share/tablet-wall-ai`.
 - Never run this profile on shared or venue Wi-Fi. Registration and device
-  sockets are open to hotspot clients, and there is no app login in the HTTP
-  trial. Image uploads are disabled by default.
+  sockets are open to hotspot clients, and there is no app login in the
+  trusted-hotspot launcher. Image uploads are disabled by default.
+- For the recommended HTTPS profile, be ready to install and fully trust the
+  printed public CA certificate on every tablet before opening the URL. A
+  certificate warning is a failed trust step, not something to tap through.
+  The plain-HTTP fallback (`--http`) cannot provide battery telemetry or the
+  screen wake lock.
 
 ## 2. Start
 
 ```sh
-make hotspot ARGS='--data-dir /absolute/path/to/wall-data'
+make hotspot ARGS='--https --data-dir /absolute/path/to/wall-data'
 ```
+
+The launcher prints the `https://` tablet URL, the public `root.crt` path, its
+SHA-256 fingerprint, and a copy at `<data-dir>/caddy-root.crt`. Install and
+trust that certificate on each tablet, then open the URL. On iPadOS install
+the profile and enable it under Settings → About → Certificate Trust
+Settings; Android varies by version and browser. The controller stays on
+loopback HTTP and is not exposed to the hotspot. Later launches reuse the
+saved scheme; `--http` selects the legacy plain-HTTP profile.
 
 To add an image from the controller running on this computer, opt in for that
 launch:
 
 ```sh
-make hotspot ARGS='--data-dir /absolute/path/to/wall-data --operator-uploads'
+make hotspot ARGS='--https --data-dir /absolute/path/to/wall-data --operator-uploads'
 ```
 
-With the default data directory, use `make hotspot ARGS='--operator-uploads'`.
+With the default data directory, use
+`make hotspot ARGS='--https --operator-uploads'`.
 The preflight prints **Image uploads: this computer only** when enabled,
 or **Image uploads: disabled** with launch help when off.
 
@@ -70,7 +84,7 @@ uploads, library routes, controller pages, and operator commands. The UI and
 Settings help explain **Adding images is off for this launch** and the launch
 command. A browser setting cannot enable uploads. Inherited non-disabled
 `TABLET_WALL_UPLOAD_MODE` values are refused, even with the flag. Unset that
-variable before using this launch option. The HTTP trial still refuses
+variable before using this launch option. This launcher still refuses
 `TABLET_WALL_AUTH_TOKEN`; use the separate authenticated HTTPS deployment for
 that profile.
 
@@ -172,10 +186,11 @@ layout**. Use the numeric position, size and bezel fields for precise edits. If
 a field is invalid, correct its reported error before applying.
 
 For measured layouts, confirm each actual tablet model or provide measured
-calibration first. Model profiles stay approximate. The **Tests** tab previews
-a **Calibration grid** and a **Black** pattern; neither is a wall-sized measured
-grid. Record seam and scale on the real wall instead of treating those patterns
-as physical proof.
+calibration first. Model profiles stay approximate. After applying the
+layout, open **Tests**, select **Calibration grid**, then **Show on wall**.
+The server generates 50 mm intervals from the committed wall bounds. Use the
+[tablet trial procedure](../docs/tablet-wall-readiness/HARDWARE-ACCEPTANCE.md#measure-seams-and-scale)
+to measure seam and scale on the real wall.
 
 Check **N of M showing** and the tablet rows in the side column. A network
 connection alone does not count as a current image paint. To retry a failed
@@ -315,8 +330,11 @@ Record the time in
 The database backup does not contain the operator password hash, the internal
 operator credential, the Caddy local CA private key, or an environment file.
 Keep those on the host with mode 600 and back them up separately, or accept
-that a host rebuild needs them re-created. Tablets receive only the CA public
-certificate. The HTTP trial uses no certificate and no app login.
+that a host rebuild needs them re-created. The HTTPS profile copies only the
+CA public certificate into the wall data directory; the CA private key stays
+in Caddy's data directory. Tablets receive only the public certificate. The
+plain-HTTP profile uses no certificate, and neither trusted-hotspot profile
+has an app login.
 
 ## 12. Tablet power and kiosk (OS-managed)
 
@@ -327,7 +345,9 @@ certificate. The HTTP trial uses no certificate and no app login.
   **Stay awake while charging**; use app pinning for touch confinement, with a
   known way out. Manufacturer menus differ.
 - The page's Screen Wake Lock is **unavailable on plain HTTP** (`insecure`).
-  On HTTPS it is best effort and does not replace the OS timeout.
+  On the HTTPS profile it is best effort after CA trust and does not replace
+  the OS timeout. Battery telemetry is also HTTPS-only and browser-dependent;
+  iPad Safari exposes no Battery Status API even over HTTPS.
 - The Full screen button needs a tap and does not survive a reload.
 - **No remote wake.** This server cannot wake a sleeping or powered-off
   tablet, and no Wake-on-LAN, push, or browser path here does.

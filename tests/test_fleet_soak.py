@@ -63,7 +63,7 @@ def test_issue_rows_keep_defects_and_ignore_clean_closes():
         {"time": 10.6, "kind": "ws_close", "code": 1000, "reason": ""},
         {"time": 10.7, "kind": "ws_close", "code": 1006, "reason": "lost"},
     ]
-    rows = fleet_soak.issue_rows(events, since=10.0)
+    rows = fleet_soak.issue_rows(events)
     assert [row["kind"] for row in rows] == [
         "page_error", "console_warning", "request_failed", "http_error", "ws_close",
     ]

@@ -51,4 +51,57 @@ test('M3 Calibration save with a mismatched viewport gets 409, and the message n
   const recovered = ConfigSchema.parse(await api.config());
   expect(recovered.calibrations.find(calibration => calibration.device_id === id)?.profile_revision).toBe(3);
   console.log('M3: real backend 409; saved profile receipt retained; mismatched calibration not saved; inline fix names viewport, zoom and recheck.');
+
+  await page.locator(`#tablet-row-${id}`).click();
+  await page.getByRole('button', { name: 'Measure…', exact: true }).click();
+  await page.getByRole('button', { name: 'Next: size and bezels', exact: true }).click();
+  await page.getByLabel('Width', { exact: true }).fill('215');
+  await page.getByRole('button', { name: 'Next: ruler check', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  const save = page.getByRole('button', { name: 'Save measurements', exact: true });
+  const profileRoute = `**/api/v3/displays/${id}`;
+  await page.route(profileRoute, async route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    const committed = await route.fetch();
+    await route.fulfill({ response: committed, contentType: 'text/plain', body: 'unreadable receipt' });
+  });
+  const beforePartialSave = recorded.length;
+  let concurrent: ReturnType<typeof ConfigSchema.parse>;
+  try {
+    await save.click();
+    await expect(page.getByRole('heading', { name: 'Next step: refresh' })).toBeVisible();
+    await expect(page.locator('.measure-error')).toBeVisible();
+    await save.click();
+    await expect(page.getByRole('heading', { name: 'Next step: refresh' })).toBeVisible();
+    expect(recorded.slice(beforePartialSave).map(request => new URL(request.url()).pathname))
+      .toEqual([`/api/v3/displays/${id}`]);
+    const partial = ConfigSchema.parse(await api.config());
+    expect(partial.displays.find(profile => profile.device_id === id))
+      .toMatchObject({ revision: 4, active_width_mm: 215 });
+    expect(partial.calibrations).toEqual(recovered.calibrations);
+    expect(partial.layout).toEqual(recovered.layout);
+    await api.placeLogical({ columns: 1, rows: 1, deviceIds: [id], cellWidth: 820 });
+    concurrent = ConfigSchema.parse(await api.config());
+    expect(concurrent.layout).not.toEqual(partial.layout);
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Next step: refresh' })).toHaveCount(0);
+    expect(recorded).toHaveLength(beforePartialSave + 1);
+    expect(ConfigSchema.parse(await api.config()).etag).toBe(concurrent.etag);
+  } finally { await page.unroute(profileRoute); }
+
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  for (let step = 0; step < 3; step++) await back.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Measure…', exact: true }).click();
+  await page.getByRole('button', { name: 'Next: size and bezels', exact: true }).click();
+  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('215');
+  await page.getByRole('button', { name: 'Next: ruler check', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Measure Tablet 1', exact: true })).toHaveCount(0);
+  const completed = ConfigSchema.parse(await api.config());
+  const profile = completed.displays.find(profile => profile.device_id === id);
+  expect(profile).toMatchObject({ revision: 5, active_width_mm: 215 });
+  expect(completed.calibrations.find(calibration => calibration.device_id === id)?.profile_revision).toBe(profile?.revision);
+  expect(completed.layout).toEqual(concurrent.layout);
 });

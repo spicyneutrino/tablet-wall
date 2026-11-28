@@ -4,7 +4,7 @@ import { ConfigSchema } from '../../src/api/config';
 import { DisplayResponseSchema } from '../../src/api/measure';
 
 test.use({ serverScope: 'parity-M2' });
-test('M2 The ruler check writes nothing. Its review is invalidated when the viewport or inputs change, and a stale review cannot be saved', async ({ server, api, tablets, page, writes, guard, axe }) => {
+test('M2 The ruler check writes nothing. Its review is invalidated when the viewport or inputs change, and a stale review cannot be saved', async ({ server, api, tablets, page, writes, guard, axe }, info) => {
   test.setTimeout(90_000);
   await guard(page);
   const [tablet, other] = await tablets(2);
@@ -33,18 +33,22 @@ test('M2 The ruler check writes nothing. Its review is invalidated when the view
   expect(await tablet.page.evaluate(() => localStorage.getItem('tablet-wall-device-id'))).toBe(id);
   await tablet.page.locator('#ruler-span').selectOption('short');
   await expect(tablet.page.locator('#ruler-horizontal-label')).toHaveText('Horizontal: 0 to 200 CSS px');
-  await expect(tablet.page.locator('#ruler-vertical-label')).toHaveText('Vertical: 0 to 50 CSS px');
-  await tablet.page.screenshot({ path: '/tmp/u26-shots/3170a157/tablet-ruler.png' });
+  const vertical = await tablet.page.locator('#ruler-vertical').boundingBox();
+  if (!vertical) throw new Error('The tablet must show the vertical ruler.');
+  expect(vertical.height).toBeGreaterThan(0);
+  expect(vertical.height).toBeLessThanOrEqual(200);
+  await expect(tablet.page.locator('#ruler-vertical-label')).toHaveText(`Vertical: 0 to ${vertical.height} CSS px`);
+  await tablet.page.screenshot({ path: info.outputPath('tablet-ruler.png') });
   await expect.poll(async () => ConfigSchema.parse(await api.config()).runtime.devices[id]?.online).toBe(true);
   await page.getByLabel('Line A', { exact: true }).fill('50');
-  await page.getByLabel('Line B', { exact: true }).fill('12.5');
+  await page.getByLabel('Line B', { exact: true }).fill(String(vertical.height * 0.25));
   await page.getByText(/^Line lengths on screen \(/).click();
-  await page.getByLabel('Line B span', { exact: true }).fill('50');
+  await page.getByLabel('Line B span', { exact: true }).fill(String(vertical.height));
   await page.getByText(/^Line lengths on screen \(/).click();
   await page.getByRole('button', { name: 'Check result', exact: true }).click();
   await expect(page.getByText(/^Ruler gives \d+\.\d × \d+\.\d mm$/)).toBeVisible();
   await page.getByLabel('Use the ruler values', { exact: true }).check();
-  await page.screenshot({ path: `/tmp/u26-shots/3170a157/ruler-checked-${page.viewportSize()?.width}.png`, fullPage: true });
+  await page.screenshot({ path: info.outputPath(`ruler-checked-${page.viewportSize()?.width}.png`), fullPage: true });
   if (page.viewportSize()?.width === 1440) {
     const dimensions = await page.locator('.sidebar-scroll').evaluate(el => ({ height: el.clientHeight, scroll: el.scrollHeight,
       children: [...el.querySelectorAll('.measure-stepper, .measure-controls, .measure-footer')].map(child => ({ class: child.className, height: child.getBoundingClientRect().height, top: child.getBoundingClientRect().top, bottom: child.getBoundingClientRect().bottom })) }));

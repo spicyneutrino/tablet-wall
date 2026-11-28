@@ -1804,17 +1804,20 @@ async def exercise(artifacts: Path, report: dict[str, Any], observation_seconds:
                 editor_context, ClientSpec("editor", 1280, 900, 1), observations
             )
             captured_pages.append((editor_page, editor_obs))
-            await editor_page.goto(base + "/controller/physical.html")
-            await editor_page.wait_for_selector("#stage-svg [data-device-id]", timeout=10000)
-            await editor_page.click("#tab-show")
-            await editor_page.locator("#stage-svg [data-device-id]").first.click()
-            await editor_page.click("#btn-rotate")
-            angle_after_rotate = await editor_page.locator("#slot-angle").input_value()
+            await editor_page.goto(base + "/controller/app/")
+            await editor_page.get_by_role("button", name="Edit layout", exact=True).click()
+            await editor_page.locator(
+                f'[data-edit-overlay] [data-edit-id="{physical_obs.device_id}"][role="button"]'
+            ).first.click()
+            await editor_page.get_by_role(
+                "button", name="Rotate selected tablet 90 degrees", exact=True
+            ).click()
+            angle_after_rotate = await editor_page.get_by_label("Turn (degrees)").input_value()
             async with editor_page.expect_response(
                 lambda response: response.url == base + "/api/v3/layout"
                 and response.request.method == "PUT"
             ) as applied:
-                await editor_page.click("#btn-apply")
+                await editor_page.get_by_role("button", name="Apply layout", exact=True).click()
             check("physical editor rotates and applies a slot",
                   (await applied.value).ok and angle_after_rotate.strip() == "270",
                   angle=angle_after_rotate)
@@ -1885,8 +1888,10 @@ async def exercise(artifacts: Path, report: dict[str, Any], observation_seconds:
             check("hard-cut playlist saves", saved_playlist.status_code == 200,
                   text=saved_playlist.text[-500:])
             await asyncio.sleep(1.5)  # let the clock sampler finish its burst
-            await editor_page.click("#tab-system")
-            await editor_page.check("#experimental-opt-in")
+            await editor_page.get_by_role("button", name="Server", exact=True).click()
+            playback_sheet = editor_page.get_by_role("dialog", name="Server", exact=True)
+            await playback_sheet.get_by_role("tab", name="Playback", exact=True).click()
+            await playback_sheet.get_by_role("switch", name="Playlist and playback").check()
             started = physical_http.post("/api/v3/playback/start")
             check("playback starts", started.status_code == 200, text=started.text[-500:])
 
@@ -1914,20 +1919,10 @@ async def exercise(artifacts: Path, report: dict[str, Any], observation_seconds:
                   [entry["colour"] for entry in observed][:2] == ["green", "yellow"],
                   observed=observed)
 
-            await wait_for_predicate(editor_page,
-                "document.querySelector('#playback-status').dataset.state === 'playing'",
-                timeout=5000,
-            )
-            await editor_page.click("#btn-playback-pause")
-            await wait_for_predicate(editor_page,
-                "document.querySelector('#playback-status').dataset.state === 'paused'",
-                timeout=5000,
-            )
-            await editor_page.click("#btn-playback-stop")
-            await wait_for_predicate(editor_page,
-                "document.querySelector('#playback-status').dataset.state === 'stopped'",
-                timeout=5000,
-            )
+            await playback_sheet.get_by_role("button", name="Pause", exact=True).click()
+            await playback_sheet.get_by_role("button", name="Resume", exact=True).wait_for()
+            await playback_sheet.get_by_role("button", name="Stop", exact=True).click()
+            await playback_sheet.get_by_role("button", name="Start", exact=True).wait_for()
             check("playback pause and stop work from the controller",
                   physical_http.get("/api/v3/playback").json().get("state") == "stopped")
         finally:
@@ -1949,13 +1944,18 @@ async def exercise(artifacts: Path, report: dict[str, Any], observation_seconds:
                 rig_http.close()
 
         for observation in observations:
-            errors = [event for event in observation.events if (
+            superseded = {
+                index: event for index, event in enumerate(observation.events)
+                if evidence.superseded_static_fetch(observation.events, index)
+            }
+            errors = [event for index, event in enumerate(observation.events) if (
                 event["kind"] in ("page_error", "request_failed", "ws_error")
                 or (event["kind"] == "console" and event["level"] in ("warning", "error"))
                 or (event["kind"] == "http" and event["status"] >= 400)
                 or (event["kind"] == "ws_close" and event["code"] not in (1000, 1001))
             ) and not (
-                (event["kind"] == "ws_close" and event["code"] == 4409
+                index in superseded
+                or (event["kind"] == "ws_close" and event["code"] == 4409
                  and observation.spec.name in ("landscape", "duplicate")
                  and event["time"] >= collision_start)
                 or (event["kind"] == "http"
@@ -1965,7 +1965,8 @@ async def exercise(artifacts: Path, report: dict[str, Any], observation_seconds:
                     and event["text"].startswith("Failed to load resource")
                     and "415" in event["text"])
             )]
-            check(observation.spec.name + " no unexpected browser errors", not errors, errors=errors)
+            check(observation.spec.name + " no unexpected browser errors", not errors,
+                  errors=errors, superseded_static_fetches=list(superseded.values()))
 
         # ------------------------------------------------------------------
         # P0 evidence matrix: one row per experiment, PASS / FAIL / MISSING

@@ -4,6 +4,8 @@ Set `TABLET_WALL_AUTH_TOKEN` to a random secret with at least 32 bytes before st
 
 An unset or empty value preserves the existing unauthenticated behavior. A nonempty value shorter than 32 bytes fails closed with HTTP 503. Authentication covers every HTTP route, static file, and WebSocket endpoint. Only the credential-entry page and its login submission at `/auth/login` are public.
 
+Transport encryption is not authentication. `make hotspot ARGS='--https'` encrypts the tablet origin and enables a secure context, but it still requires `TABLET_WALL_AUTH_TOKEN` to be unset and is only for a controlled hotspot. Use the authenticated two-origin HTTPS reference (or a correctly configured TLS reverse proxy) for shared or untrusted networks.
+
 ## Sign in from a browser
 
 Open `/controller/` or `/client/` on each browser that needs access. The server redirects page navigation to `/auth/login`. Enter the access token and select **Sign in**. The token travels in the POST body, never in a URL. The login page requires a same-origin `Origin` header, which browsers send on form submissions.
@@ -27,6 +29,14 @@ curl --fail --header "Authorization: Bearer $TABLET_WALL_AUTH_TOKEN" http://loca
 Never put the token in a query string. Query tokens and WebSocket subprotocol tokens are not accepted. A missing or incorrect credential returns HTTP 401 with `WWW-Authenticate: Bearer`. WebSockets are refused before upgrade. ASGI servers without HTTP handshake-denial support close the handshake instead.
 
 The existing `TABLET_WALL_OPERATOR_ORIGIN` guard still applies to bearer-authenticated writes and `/ws/controller`. If you configure that guard, scripts must also send its exact `Origin` value. Browser sessions must satisfy both the configured operator origin and the request's own origin. `POST /devices/register` keeps its existing operator-origin exemption, but it still requires authentication and cookie CSRF checks.
+
+## Fence the tablet WebSocket origin
+
+`TABLET_WALL_TABLET_ORIGIN` also fences the tablet socket when it is configured. The server requires exactly one `Origin` header equal to that value on `/ws/device` before the handshake is accepted. A missing, duplicate, `null`, foreign, or differently written origin gets HTTP 403 and no device state changes. An unset or empty value leaves the handshake as it was for direct development and existing clients.
+
+A browser sends `Origin` automatically, so the tablet page served from that origin needs no change. A non-browser client that opens `/ws/device` must send the header explicitly; `deploy/load-smoke.py` already does. Registration is unchanged and remains exempt, so a new tablet can register before its first socket.
+
+This fence only constrains browsers. A non-browser client can forge `Origin`, so it is not authentication and does not replace tablet credentials or pairing. Keep optional authentication, TLS, and the reverse proxy's route boundary.
 
 ## Operate the server
 

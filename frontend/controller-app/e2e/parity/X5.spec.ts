@@ -23,7 +23,7 @@ async function setTheme(page: Page, theme: Theme) {
 
 async function dynamicMask(page: Page): Promise<Locator[]> {
   const mask: Locator[] = [];
-  for (const selector of ['.tablet-age', '[data-report-time]', '.join-address', '.join-code img', 'p:has-text("Checked at")']) {
+  for (const selector of ['.tablet-age', '[data-report-time]', '.join-address', '.join-code img', 'p:has-text("Checked at")', '[data-battery]']) {
     const locator = page.locator(selector);
     if (await locator.count()) mask.push(locator);
   }
@@ -56,7 +56,8 @@ async function clickScreen(page: Page, id: string) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-test('X5 Screenshots match the approved baselines', async ({ browser, server, api, tablets, page, guard }, info) => {
+test('X5 Screenshots match the approved baselines', async ({ browser, browserName, server, api, tablets, page, guard }, info) => {
+  test.skip(browserName !== 'chromium', 'The approved visual baselines were captured in Chromium.');
   test.setTimeout(600_000);
   const viewport = info.project.use.viewport;
   if (!viewport) throw new Error('X5 requires an explicit viewport.');

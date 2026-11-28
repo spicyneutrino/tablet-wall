@@ -4,9 +4,12 @@ import { test, expect } from '../fixtures';
 const image = fileURLToPath(new URL('../fixtures/images/EXLENT_Cohort_3_Flyer_Temp.png', import.meta.url));
 
 test.use({ serverScope: 'parity-D7' });
-test('D7 First run: empty wall, then join card with QR and link, then arrange step, then show step, then the card disappears', async ({ page, server, api, tablets, guard, axe }) => {
+test('D7 First run: empty wall, then join card with QR and link, then arrange step, then show step, then the card disappears', async ({ browserName, page, server, api, tablets, guard, axe }) => {
   test.setTimeout(120_000);
   await guard(page);
+  if (browserName === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: server.origin });
+  }
   const asset = await api.upload(image);
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
 
@@ -22,10 +25,9 @@ test('D7 First run: empty wall, then join card with QR and link, then arrange st
   if (typeof tabletUrl !== 'string') throw new Error('The server must expose a tablet URL.');
   const link = firstRun.getByRole('link', { name: new URL(tabletUrl).host });
   await expect(link).toHaveAttribute('href', tabletUrl);
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await firstRun.getByRole('button', { name: 'Copy link' }).click();
   await expect(firstRun.getByText('Link copied.')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(tabletUrl);
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(tabletUrl);
   expect((await axe(page)).violations).toEqual([]);
 
   const fleet = await tablets(3);

@@ -1,12 +1,9 @@
-import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { basename } from 'node:path';
 import { test, expect } from '../fixtures';
 import type { Tablet } from '../fixtures';
 import { fleet as devices } from '../fixtures/fleet';
 import { ConfigSchema } from '../../src/api/config';
 
-const evidence = `/tmp/u22-shots/${basename(fileURLToPath(new URL('../../../../', import.meta.url)))}`;
 const image = fileURLToPath(new URL('../fixtures/images/EXLENT_Cohort_3_Flyer_Temp.png', import.meta.url));
 test.use({ serverScope: 'parity-A4' });
 
@@ -164,7 +161,6 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
     await page.getByRole('button', { name: 'Undo layout edit', exact: true }).click();
     expect(sent).toHaveLength(mutations);
     await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
-    await mkdir(evidence, { recursive: true });
     for (const theme of ['light', 'dark']) {
       const toggle = page.getByRole('button', { name: /^Theme:/ });
       for (let turn = 0; turn < 3 && await toggle.getAttribute('aria-label') !== `Theme: ${theme}`; turn++) await toggle.click();
@@ -175,8 +171,8 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const audit = await axe(page); expect(audit.violations).toEqual([]);
       const width = info.project.use.viewport?.width;
-      await page.screenshot({ path: `${evidence}/arrange-${width}-${theme}.png`, animations: 'disabled' });
-      console.log(`arrange ${width} ${theme}: axe ${audit.violations.length}; ${evidence}/arrange-${width}-${theme}.png`);
+      await page.screenshot({ path: info.outputPath(`arrange-${width}-${theme}.png`), animations: 'disabled' });
+      console.log(`arrange ${width} ${theme}: axe ${audit.violations.length}`);
     }
     await page.getByRole('button', { name: 'Apply layout', exact: true }).click();
     await expect(page.getByText('Layout applied.', { exact: true })).toBeVisible();
@@ -184,5 +180,33 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
     const physical = ConfigSchema.parse(await api.config());
     expect(physical.layout).toMatchObject({ kind: 'physical', bounds: { width: 540, height: 400 },
       slots: { [ids[1]!]: { mount_angle: 37, center_x_mm: 350, nudge_x_mm: 15, nudge_y_mm: -5, participating: true } } });
+
+    await select(ids[1]!);
+    await field('Nudge X (mm)', '20');
+    const apply = page.getByRole('button', { name: 'Apply layout', exact: true });
+    await page.route('**/api/v3/layout', async route => {
+      if (route.request().method() !== 'PUT') return route.continue();
+      const committed = await route.fetch();
+      await route.fulfill({ response: committed, contentType: 'text/plain', body: 'unreadable receipt' });
+    });
+    try {
+      await apply.click();
+      await expect(page.getByRole('heading', { name: 'Next step: refresh' })).toBeVisible();
+      await expect(apply).toBeDisabled();
+      expect(sent).toHaveLength(mutations + 2);
+      const committed = ConfigSchema.parse(await api.config());
+      expect(committed.etag).not.toBe(physical.etag);
+      expect(committed.scene).toEqual(physical.scene);
+      expect(committed.layout).toMatchObject({ kind: 'physical', slots: {
+        [ids[1]!]: { nudge_x_mm: 20, nudge_y_mm: -5, mount_angle: 37, profile_revision: 1, calibration_revision: 1 },
+      } });
+      await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Next step: refresh' })).toHaveCount(0);
+      await expect(apply).toBeDisabled();
+      const refreshed = ConfigSchema.parse(await api.config());
+      expect(refreshed.layout).toEqual(committed.layout);
+      expect(refreshed.etag).toBe(committed.etag);
+      expect(sent).toHaveLength(mutations + 2);
+    } finally { await page.unroute('**/api/v3/layout'); }
   } finally { await context.close(); }
 });

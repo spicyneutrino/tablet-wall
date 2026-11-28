@@ -1,11 +1,11 @@
-"""Tests for the optional operator-Origin guard in ``main.py`` (Phase 3a).
+"""Tests for the optional Origin guards in ``main.py``.
 
-The guard is **defense-in-depth, not authentication**: it proves only that a
-write came from the operator page's browser origin, and there is no identity,
-credential, or token scheme anywhere behind it. These tests therefore pin the
-fence's own contract and nothing else:
+The guards are **defense-in-depth, not authentication**: they prove only that
+a request came from the browser origin we serve, and there is no identity,
+credential, or token scheme anywhere behind them. These tests therefore pin
+the fences' own contracts and nothing else:
 
-* unset (the default) means the app behaves exactly as it did before it
+* unset (the default) means the app behaves exactly as it did before they
   existed — nothing is required of a caller, so direct ``make dev`` is
   unchanged;
 * when ``TABLET_WALL_OPERATOR_ORIGIN`` is set, every state-changing HTTP
@@ -13,6 +13,9 @@ fence's own contract and nothing else:
   ``Origin``, byte for byte, or be refused with 403 (an HTTP 403 handshake for
   the socket) *before* anything is parsed, committed, persisted, or
   broadcast;
+* when ``TABLET_WALL_TABLET_ORIGIN`` is set, the ``/ws/device`` handshake must
+  present exactly that ``Origin`` before it is accepted; registration and the
+  controller socket keep their existing behavior;
 * ``POST /devices/register`` stays reachable — a tablet registers from the
   tablet origin and can never show the operator's;
 * a configured value that is not exactly ``scheme://host[:port]`` fails
@@ -22,12 +25,16 @@ fence's own contract and nothing else:
   ``null``, and refuses to invent an answer when the value is unusable.
 """
 
+from copy import deepcopy
+
+import httpx
 import pytest
 from starlette.testclient import WebSocketDenialResponse
 
 import main
 
 OPERATOR_ORIGIN = "https://operator.wall.test"
+TABLET_ORIGIN = "https://tablet.wall.test"
 HOSTILE_ORIGIN = "https://attacker.invalid"
 DEVICE_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 
@@ -51,6 +58,14 @@ def clean_origin_env(monkeypatch):
 
 def enable_guard(monkeypatch, value: str = OPERATOR_ORIGIN) -> None:
     monkeypatch.setenv(main.OPERATOR_ORIGIN_ENV, value)
+
+
+def enable_tablet_guard(monkeypatch, value: str = TABLET_ORIGIN) -> None:
+    monkeypatch.setenv(main.TABLET_ORIGIN_ENV, value)
+
+
+def device_url(device_id: str = DEVICE_ID) -> str:
+    return f"ws://127.0.0.1/ws/device?device_id={device_id}"
 
 
 def revision(client) -> int:
@@ -382,6 +397,149 @@ class TestControllerSocket:
 
         assert welcome["type"] == "welcome"
         assert welcome["device_id"] == DEVICE_ID
+
+
+class TestDeviceSocket:
+    """``/ws/device`` is fenced by the tablet origin, before it accepts."""
+
+    @pytest.fixture
+    def guarded(self, client, monkeypatch, device_payload):
+        enable_tablet_guard(monkeypatch)
+        assert client.post("/devices/register", json=device_payload).status_code == 200
+        return client
+
+    def test_unset_needs_no_origin(self, client, device_payload):
+        assert client.post("/devices/register", json=device_payload).status_code == 200
+
+        for headers in ({}, {"Origin": HOSTILE_ORIGIN}, {"Origin": TABLET_ORIGIN}):
+            with client.websocket_connect(device_url(), headers=headers) as device:
+                assert device.receive_json()["type"] == "welcome"
+
+    def test_an_empty_variable_is_the_same_as_unset(
+        self, client, monkeypatch, device_payload
+    ):
+        monkeypatch.setenv(main.TABLET_ORIGIN_ENV, "")
+        assert client.post("/devices/register", json=device_payload).status_code == 200
+
+        with client.websocket_connect(device_url()) as device:
+            assert device.receive_json()["type"] == "welcome"
+
+    def test_matching_origin_is_accepted_and_welcomed(self, guarded):
+        with guarded.websocket_connect(
+            device_url(), headers={"Origin": TABLET_ORIGIN}
+        ) as device:
+            welcome = device.receive_json()
+
+        assert welcome["type"] == "welcome"
+        assert welcome["device_id"] == DEVICE_ID
+
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            None,
+            HOSTILE_ORIGIN,
+            TABLET_ORIGIN + "/",
+            "null",
+            "http://tablet.wall.test",
+            TABLET_ORIGIN.upper(),
+        ],
+    )
+    def test_missing_or_non_matching_origin_is_rejected_with_403(
+        self, guarded, origin
+    ):
+        headers = {} if origin is None else {"Origin": origin}
+
+        with pytest.raises(WebSocketDenialResponse) as exc_info:
+            with guarded.websocket_connect(device_url(), headers=headers):
+                pass  # pragma: no cover - the handshake must not complete
+
+        assert exc_info.value.status_code == 403
+
+    @pytest.mark.parametrize(
+        "headers",
+        [
+            [("Origin", TABLET_ORIGIN), ("Origin", TABLET_ORIGIN)],
+            [("Origin", TABLET_ORIGIN), ("Origin", HOSTILE_ORIGIN)],
+            {"Origin": TABLET_ORIGIN + ", " + HOSTILE_ORIGIN},
+        ],
+    )
+    def test_duplicate_or_combined_origin_headers_are_rejected_with_403(
+        self, guarded, headers
+    ):
+        with pytest.raises(WebSocketDenialResponse) as exc_info:
+            with guarded.websocket_connect(
+                device_url(), headers=httpx.Headers(headers)
+            ):
+                pass  # pragma: no cover - the handshake must not complete
+
+        assert exc_info.value.status_code == 403
+
+    def test_a_denied_handshake_mutates_nothing(self, guarded):
+        before = deepcopy(main.devices[DEVICE_ID])
+        revision = guarded.get("/wall").json()["revision"]
+
+        with pytest.raises(WebSocketDenialResponse):
+            with guarded.websocket_connect(
+                device_url(), headers={"Origin": HOSTILE_ORIGIN}
+            ):
+                pass  # pragma: no cover - the handshake must not complete
+
+        assert main.device_sockets == {}
+        assert main.devices[DEVICE_ID] == before
+        assert guarded.get("/wall").json()["revision"] == revision
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "tablet.wall.test",
+            "ftp://tablet.wall.test",
+            "https://tablet.wall.test/",
+            "https://tablet.wall.test?x=1",
+            "https://user:pw@tablet.wall.test",
+            "https://*.wall.test",
+            "https://tablet.wall.test:99999",
+            "\thttps://tablet.wall.test\n",
+        ],
+    )
+    def test_malformed_tablet_origin_denies_every_device_handshake(
+        self, client, monkeypatch, device_payload, value
+    ):
+        monkeypatch.setenv(main.TABLET_ORIGIN_ENV, value)
+        assert client.post("/devices/register", json=device_payload).status_code == 200
+        before = deepcopy(main.devices[DEVICE_ID])
+
+        # Even a request that claims the intended origin is refused: there is
+        # no configured value it could have matched.
+        for origin in (TABLET_ORIGIN, HOSTILE_ORIGIN, None):
+            headers = {} if origin is None else {"Origin": origin}
+            with pytest.raises(WebSocketDenialResponse) as exc_info:
+                with client.websocket_connect(device_url(), headers=headers):
+                    pass  # pragma: no cover - the handshake must not complete
+            assert exc_info.value.status_code == 403
+
+        assert main.device_sockets == {}
+        assert main.devices[DEVICE_ID] == before
+        # Registration keeps its existing behavior whatever the tablet origin is.
+        assert client.post("/devices/register", json=device_payload).status_code == 200
+
+    @pytest.mark.parametrize("origin", [None, HOSTILE_ORIGIN, TABLET_ORIGIN])
+    def test_registration_keeps_its_existing_behavior(
+        self, client, monkeypatch, device_payload, origin
+    ):
+        enable_tablet_guard(monkeypatch)
+
+        response = call(client, "post", "/devices/register", origin, json=device_payload)
+
+        assert response.status_code == 200
+        assert response.json()["registered"] is True
+
+    def test_controller_socket_is_not_fenced_by_the_tablet_origin(
+        self, client, monkeypatch
+    ):
+        enable_tablet_guard(monkeypatch)
+
+        with client.websocket_connect("ws://127.0.0.1/ws/controller") as controller:
+            assert controller.receive_json()["type"] == "snapshot"
 
 
 class TestMalformedConfiguration:

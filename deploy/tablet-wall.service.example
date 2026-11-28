@@ -57,9 +57,11 @@ Environment=TABLET_WALL_UPLOAD_MODE=disabled
 # Environment=TABLET_WALL_BACKUP_DIR=/REPLACE/with/backup-dir
 
 # Exact origins as the browser address bar shows them: scheme, host and port,
-# no trailing slash. These are the strings the operator-Origin guard compares
-# against; a mismatch fails closed (operator writes are refused), so keep them
-# in step with the reverse proxy in front of this process.
+# no trailing slash. TABLET_WALL_OPERATOR_ORIGIN fences operator writes and
+# /ws/controller; TABLET_WALL_TABLET_ORIGIN also fences the /ws/device
+# handshake. A mismatch fails closed, so keep them in step with the reverse
+# proxy in front of this process. Browsers send Origin automatically; a
+# non-browser tablet client must send exactly the configured tablet origin.
 Environment=TABLET_WALL_OPERATOR_ORIGIN=https://REPLACE-operator-host.example:8444
 Environment=TABLET_WALL_TABLET_ORIGIN=https://REPLACE-tablet-host.example:8443
 

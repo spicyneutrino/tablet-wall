@@ -34,7 +34,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from simulator.browser.evidence import PIXEL_TOLERANCE
+from simulator.browser.evidence import PIXEL_TOLERANCE, superseded_static_fetch
 from tools.validation import evidence
 
 REPO = Path(__file__).resolve().parents[2]
@@ -200,12 +200,10 @@ def sampling_summary(
     }
 
 
-def issue_rows(events: list[dict[str, Any]], since: float = 0.0) -> list[dict[str, Any]]:
+def issue_rows(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Unexpected page, console, request, HTTP and socket events."""
     rows = []
     for event in events:
-        if event["time"] < since:
-            continue
         kind = event.get("kind")
         row: dict[str, Any] | None = None
         if kind == "page_error":
@@ -371,7 +369,6 @@ async def run(args: argparse.Namespace) -> int:
         stop_playback,
         wait_for_centre,
     )
-
     artifacts = artifact_directory(args.artifacts)
     root = Path(tempfile.mkdtemp(prefix="tw-fleet-", dir="/tmp"))
     for name in ("assets", "media", "tmp"):
@@ -397,6 +394,7 @@ async def run(args: argparse.Namespace) -> int:
     recovery_short = False
     stop_short = False
     recovery_mono_window: tuple[float, float] | None = None
+    stop_windows: list[tuple[float, float]] = []
     tools: dict[str, Any] = {
         "python": platform.python_version(),
         "requested_seconds": args.duration,
@@ -592,11 +590,8 @@ async def run(args: argparse.Namespace) -> int:
         last_status: dict[str, Any] | None = None
 
         def collect_issues(observation: Any) -> list[dict[str, Any]]:
-            rows = issue_rows(observation.events, event_index[observation.device_id])
+            rows = issue_rows(observation.events[event_index[observation.device_id]:])
             event_index[observation.device_id] = len(observation.events)
-            for row in rows:
-                row["client"] = observation.spec.name
-                unexpected_issues.append(row)
             return rows
 
         async def sample_all(elapsed: float) -> dict[str, Any]:
@@ -835,6 +830,7 @@ async def run(args: argparse.Namespace) -> int:
                     break
                 await asyncio.sleep(0.1)
             stopped_at = time.monotonic()
+            stop_windows.append((started_at, stopped_at))
             event("playback-stopped", stopped=stopped, idle=idle)
             restart = http.post("/api/v3/playback/start")
             red_painted: dict[str, bool] = {}
@@ -915,9 +911,7 @@ async def run(args: argparse.Namespace) -> int:
         achieved = time.monotonic() - soak_start
         final_status = read_status()[0]
         final_cohort = set((final_status or {}).get("cohort") or [])
-        for page, observation in pages:
-            collect_issues(observation)
-
+        final_stop_started = time.monotonic()
         stop_playback(http)
         await asyncio.sleep(1.5)
         final_idle: dict[str, bool] = {}
@@ -931,6 +925,7 @@ async def run(args: argparse.Namespace) -> int:
             )
         check("the final Stop returned every member to the persisted scene",
               all(final_idle.values()), clients=final_idle)
+        stop_windows.append((final_stop_started, time.monotonic()))
         for page, observation in pages:
             await page.screenshot(
                 path=str(artifacts / f"client-{observation.spec.name}.png"))
@@ -943,9 +938,6 @@ async def run(args: argparse.Namespace) -> int:
         except Exception as exc:
             event("reload-error", error=f"{type(exc).__name__}: {exc}")
         check("the persisted scene survives playback and one reload", reload_ok)
-        for page, observation in pages:
-            collect_issues(observation)
-
         check("the original cohort stayed complete", set(cohort) == final_cohort,
               cohort=sorted(cohort), final=sorted(final_cohort))
         check("the server stayed alive for the whole run", bool(
@@ -1015,6 +1007,19 @@ async def run(args: argparse.Namespace) -> int:
             "server_failures": server_failures,
         })
 
+        superseded = []
+        for _, observation in pages:
+            # A later paint can establish that an aborted fetch was superseded.
+            events = []
+            for index, browser_event in enumerate(observation.events):
+                if (any(start <= browser_event["time"] <= end for start, end in stop_windows)
+                        and superseded_static_fetch(observation.events, index)):
+                    superseded.append({**browser_event, "client": observation.spec.name})
+                else:
+                    events.append(browser_event)
+            unexpected_issues.extend(
+                {**row, "client": observation.spec.name} for row in issue_rows(events)
+            )
         if recovery_mono_window is not None and pages:
             expected_recovery, unexpected_issues = split_expected_issues(
                 unexpected_issues,
@@ -1026,6 +1031,7 @@ async def run(args: argparse.Namespace) -> int:
               not unexpected_issues, issues=unexpected_issues[:40])
         (artifacts / "issues.json").write_text(json.dumps({
             "expected_controlled_recovery": expected_issues,
+            "superseded_static_fetches": superseded,
             "unexpected": unexpected_issues,
         }, indent=2))
         tools["socket_timeline"] = {
@@ -1038,6 +1044,7 @@ async def run(args: argparse.Namespace) -> int:
             for _, observation in pages
         }
         tools["expected_recovery_issues"] = issue_summary(expected_issues)
+        tools["superseded_static_fetches"] = issue_summary(superseded)
         tools["unexpected_issue_details"] = issue_summary(unexpected_issues)
         tools["unexpected_issue_count"] = len(unexpected_issues)
         tools["sampling"] = summary

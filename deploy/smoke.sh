@@ -55,7 +55,8 @@ expect 200 "$TABLET_ORIGIN/client/"
 expect 422 -X POST -H 'Content-Type: application/json' --data '{}' \
     "$TABLET_ORIGIN/devices/register"
 expect 404 "$TABLET_ORIGIN/assets/sha256:$(printf '0%.0s' {1..64})"
-expect_ws 101 "$TABLET_ORIGIN/ws/device?device_id=00000000-0000-4000-8000-000000000001&protocol=2"
+expect_ws 101 -H "Origin: $TABLET_ORIGIN" \
+    "$TABLET_ORIGIN/ws/device?device_id=00000000-0000-4000-8000-000000000001&protocol=2"
 
 # Everything operator-only (including GET reads, docs, and alternate paths)
 # must hit the tablet origin's default-deny branch before it reaches FastAPI.

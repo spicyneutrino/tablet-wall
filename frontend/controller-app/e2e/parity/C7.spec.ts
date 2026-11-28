@@ -1,5 +1,4 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Request } from '@playwright/test';
@@ -18,7 +17,6 @@ function summary(request: Request) {
 
 test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete, and recall then Show work', async ({ server, api, tablets, page, writes, tabletPixel, guard }, info) => {
   test.setTimeout(180_000);
-  await mkdir('/tmp/U18-shots', { recursive: true });
   await guard(page, { allow: [/\/api\/v3\/scenes\/[^/]+\/recall/] });
   const fleet = await tablets(2, { viewport: { width: 800, height: 800 } });
   await api.placeLogical({ columns: 2, rows: 1, cellWidth: 800, cellHeight: 800,
@@ -78,7 +76,7 @@ test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete,
       document.documentElement.dataset.theme = value;
     }, theme);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `/tmp/U18-shots/saved-selected-${info.project.name}-${theme}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`saved-selected-${info.project.name}-${theme}.png`), fullPage: true });
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 

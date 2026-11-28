@@ -1,33 +1,76 @@
 # Run tablets on a laptop hotspot
 
-## Start the HTTP hotspot trial
+## Start the hotspot trial
 
 Enable a NetworkManager Wi-Fi hotspot and connect the tablets to it. Install
-Caddy and firewalld, then run `make hotspot` from the repository root. Stop
-any earlier app instance on port 8000 first.
+Caddy and firewalld, then run the secure profile from the repository root:
+
+```sh
+make hotspot ARGS='--https'
+```
+
+Stop any earlier app instance on port 8000 first. The HTTPS profile is
+recommended: the tablet page becomes a secure context, so battery telemetry,
+the screen wake lock and secure clipboard features can work, and hotspot
+traffic is encrypted. The controller stays on loopback HTTP and is never
+exposed to the hotspot.
 
 The launcher detects the active access-point interface, reads its current
 IPv4 address, starts one backend on loopback, and starts a tablet-only Caddy
-listener on the hotspot address. It opens the tablet TCP port in that
-interface's firewalld zone. Desktop authorization may be required. It does
-not change permanent firewall settings or enable a system service.
+listener on the hotspot address with Caddy's local certificate authority. It
+opens the tablet TCP port in that interface's firewalld zone. Desktop
+authorization may be required. It does not change permanent firewall settings
+or enable a system service, and it does not install the CA into the host trust
+store.
 
-Wait for **Ready**. Startup checks load the client and its scripts, verify
-`/client` redirects to `/client/`, exercise registration payload validation
-without creating a test device, verify a device WebSocket upgrade, and
-check that operator routes are denied on the tablet listener. Open the
+Use `make hotspot` after a first successful launch to reuse the saved scheme.
+`--http` selects the legacy plain-HTTP profile for a trusted hotspot when CA
+trust is not possible yet. `--https` and `--http` override the saved scheme
+for that launch and the successful choice is saved. Preflight always prints
+the effective scheme and URL.
+
+Wait for **Ready**. Startup checks load the client and every same-origin asset
+named by `frontend/client/index.html`, verify `/client` redirects to
+`/client/`, exercise registration payload validation without creating a test
+device, verify a device WebSocket upgrade, and check that operator routes are
+denied on the tablet listener. An asset added to the page but not to the
+Caddy allowlist fails startup instead of failing later on a tablet. Open the
 printed tablet URL on each tablet. Open the printed controller URL only on
 the laptop. Confirm that each real tablet appears online in the controller;
 startup checks cannot drive its browser.
 
+### Tablet certificate (HTTPS profile)
+
+Caddy creates a local root CA in its own data directory; the launcher prints
+the public `root.crt` path, its SHA-256 fingerprint, and a copy at
+`<data-dir>/caddy-root.crt`. The private key never leaves Caddy's data
+directory and is not copied. On every tablet:
+
+1. Transfer the **public** root certificate (AirDrop, USB, or a local page —
+   not the internet).
+2. Install it and enable full trust. iPadOS needs the profile *and*
+   Settings → About → Certificate Trust Settings; Android varies by version
+   and browser.
+3. Open the printed `https://` URL. A certificate warning means trust is not
+   complete; do not tap through it. The page must paint without a warning and
+   appear online in the controller.
+4. Verify `window.isSecureContext === true` in the tablet browser's developer
+   tools if available. Battery and wake-lock availability still depends on
+   the browser: iPad Safari exposes no Battery Status API even over HTTPS.
+
+A laptop-only `curl --cacert` check is not evidence that a physical tablet
+trusts the CA. The launcher's own checks verify the chain and the IP address
+SAN from the laptop. The physical trial must record the device result.
+
 First-launch options are saved for later launches:
 
 ```sh
-make hotspot ARGS='--interface ap0 --data-dir /absolute/path/to/wall-data'
+make hotspot ARGS='--https --interface ap0 --data-dir /absolute/path/to/wall-data'
 ```
 
-The data directory contains `wall.db`, `assets/`, `media/`, `backend.log`, and
-`caddy.log`. Existing files are preserved. To use an existing wall, restore
+The data directory contains `wall.db`, `assets/`, `media/`, `backend.log`,
+`caddy.log`, and, after an HTTPS launch, the public `caddy-root.crt` copy.
+Existing files are preserved. To use an existing wall, restore
 a [verified backup](OPERATIONS.md#backups) into a new data directory with
 those names before starting. The launcher does not copy a checkout database
 or migrate another running wall automatically.
@@ -36,7 +79,8 @@ The default data directory is `$XDG_DATA_HOME/tablet-wall-ai`, or
 `~/.local/share/tablet-wall-ai`. The settings file is
 `$XDG_CONFIG_HOME/tablet-wall-ai/hotspot.json`, or
 `~/.config/tablet-wall-ai/hotspot.json`. It stores the interface, data
-directory, and ports. The IP address is discovered again on every launch.
+directory, ports, and the last successful HTTPS/HTTP scheme. The IP address is
+discovered again on every launch.
 Use `--backend-port` and `--tablet-port` for different ports, or `--config`
 for a separate settings file. The defaults are 8000 and 8080.
 Launchers share a per-user tablet-port lock across settings files, so a
@@ -51,20 +95,28 @@ runtime firewall opening and checks the current address. Missing hotspots,
 occupied ports, denied firewall authorization, and failed checks produce an
 error instead of a ready message. Logs stay in the data directory.
 
-This HTTP mode serves curated assets on a trusted local hotspot. It requires
+Both profiles serve curated assets on a trusted local hotspot. They require
 application authentication to be unset. Uploads are disabled by default.
-For this launch only, `make hotspot ARGS='--operator-uploads'` admits image
-uploads directly from the exact loopback controller Origin. Forwarded
+For this launch only, `make hotspot ARGS='--https --operator-uploads'` admits
+image uploads directly from the exact loopback controller Origin. Forwarded
 requests and the tablet listener remain denied. See the
 [upload admission procedure](IMAGE-WALL-RUNBOOK.md#2-start).
-Automatic screen wake-lock needs HTTPS, so keep screens awake manually.
-The backend and controller remain on loopback. Do not bind the backend to
-`0.0.0.0` to work around a connection problem.
+The HTTPS profile enables the screen wake lock and battery telemetry only
+after the tablet trusts the CA; the HTTP profile cannot provide either, so
+keep screens awake manually there. The backend and controller remain on
+loopback. Do not bind the backend to `0.0.0.0` to work around a connection
+problem.
 
-## Use the HTTPS reference
+Changing scheme, hotspot IP, host, or tablet port creates a new browser
+origin. Every tablet then registers as a new device with no placement. Do the
+cutover before a trial, not during one, and follow the
+[rebinding procedure](#origin-migration-and-rebinding).
 
-The HTTPS reference puts approximately 15–20 tablets on the laptop's
-hotspot. `hotspot.Caddyfile` uses **two HTTPS origins without DNS**:
+## Use the authenticated two-origin HTTPS reference
+
+This is a separate, more secured deployment for authenticated operation. It
+puts approximately 15–20 tablets on the laptop's hotspot.
+`hotspot.Caddyfile` uses **two HTTPS origins without DNS**:
 
 | Origin | Access | Proxy policy |
 | --- | --- | --- |
@@ -86,7 +138,9 @@ than silently exposing the operator API over HTTP.
 
 **Phase 3b status: reference artifacts pending validation.** The documents and
 template below are written down but not yet exercised end to end on a real
-host with real tablets. The repository installs, enables and starts none of
+host with real tablets. The integrated `make hotspot --https` profile is a
+different, simpler deployment: one tablet HTTPS origin, no operator proxy
+auth, and the operator on loopback HTTP. The repository installs, enables and starts none of
 them, and none of it makes this deployment unattended.
 
 | Artifact | What it is |
@@ -217,8 +271,11 @@ uptime, or reconnect after a radio outage. Those require the real tablets.
 
 The residual risk is explicit: public registration and `/ws/device` have no
 device pairing or per-tablet identity yet. A LAN peer that learns/guesses a
-device UUID can replace its socket and spoof presence; rate limiting and
-pairing/revocation belong to subsequent security work. Curated asset bytes are
+device UUID can replace its socket and spoof presence. `TABLET_WALL_TABLET_ORIGIN`
+can fence the device handshake to the tablet page's browser origin, but a
+non-browser caller can forge `Origin`; that fence is not a tablet credential.
+Rate limiting and pairing/revocation belong to subsequent security work.
+Curated asset bytes are
 public on the tablet origin, not private operator content. The SQLite DB plus
 its referenced image bytes both require backups; SQLite should be backed up
 using its online backup API, not a raw file copy during writes. The snapshot,
@@ -233,7 +290,9 @@ them, and none installs a CA, edits a trust store or changes host networking.
 
 ### Local-CA trust (HUMAN)
 
-1. With Caddy running once, find its **public** root certificate, usually
+1. For the integrated `--https` profile, use the path and fingerprint the
+   launcher printed, or `<data-dir>/caddy-root.crt`. For the manual
+   two-origin reference, find Caddy's **public** root certificate, usually
    `~/.local/share/caddy/pki/authorities/local/root.crt` on Linux (`caddy
    environ` prints the data directory). Never copy `root.key`.
 2. Verify the certificate from the laptop without `-k`:

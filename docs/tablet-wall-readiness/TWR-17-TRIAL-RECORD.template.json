@@ -12,8 +12,9 @@
   ],
   "application": {
     "sha": null,
-    "branch": "work/tablet-wall-readiness",
+    "branch": null,
     "worktree_clean": null,
+    "controller_bundle_sha256": null,
     "docs_head_at_run": null
   },
   "run": {
@@ -48,6 +49,7 @@
   "devices": [],
   "tolerance": {
     "seam_mm": null,
+    "scale_error_mm": null,
     "uncertainty_mm": null,
     "declared_before_measurement": false,
     "note": "Declare the target and measurement uncertainty before measuring. The supplied model uncertainty is provisionally 3 mm; generated grid labels are intended coordinates only."

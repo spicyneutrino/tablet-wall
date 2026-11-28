@@ -10,6 +10,7 @@ import { contentReducer } from '../drafts/content';
 import { gridReducer } from '../drafts/grid';
 import { tabletFormReducer } from '../drafts/tabletForms';
 import { playlistReducer } from '../drafts/playlist';
+import { capturePreviousContent } from '../previousContent';
 
 export type CommitTarget = DraftTarget | { kind: 'playlist' };
 export type CommitResult<T> = CommandOutcome<T>;
@@ -53,6 +54,7 @@ export async function run<T>(store: WallStoreApi, target: CommitTarget,
   }
   const etag = outcome.commandEtag ?? ConfigEtagSchema.safeParse(isRecord(outcome.value) ? outcome.value.etag : null).data;
   if (!etag || state.server.etag !== guard && state.server.etag !== etag) return outcome;
+  if (target.kind === 'content') capturePreviousContent(store, before, outcome);
   switch (target.kind) {
     case 'arrangement':
       if (state.arrangement && state.server.config) store.setState({ arrangement: arrangementReducer(state.arrangement,

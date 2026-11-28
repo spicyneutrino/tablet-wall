@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from PIL import Image
+from starlette.datastructures import Headers
 
 import main
 from tabletwall import assets, displays, persist, render_status, tablet_models
@@ -101,6 +102,8 @@ def test_number_release_broadcast_cannot_overwrite_a_new_socket_owner(client, mo
         ready = asyncio.Event()
 
         class Socket:
+            headers = Headers()
+
             def __init__(self):
                 self.closed = asyncio.Event()
                 self.frames = []

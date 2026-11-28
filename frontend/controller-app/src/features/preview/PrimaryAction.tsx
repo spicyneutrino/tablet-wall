@@ -7,6 +7,7 @@ import { useShellView } from './useShellView';
 import { usePlaybackAction } from './usePlaybackAction';
 import { useArrangementAction } from './useArrangementAction';
 import { useContentAction } from './useContentAction';
+import PreviousContentAction from './PreviousContentAction';
 import { useShell } from './ShellContext';
 import type { ReactNode } from 'react';
 
@@ -35,5 +36,6 @@ export default function PrimaryAction() {
       : server.busy ? <Button variant={variant} size="lg" busy busyLabel={action?.busyLabel ?? 'Working…'}>{action?.label ?? 'Show on wall'}</Button>
         : <Button variant={variant} size="lg" busyLabel={action?.busyLabel} onClick={action?.onClick}>{action?.label === 'Show on wall' ? <Send aria-hidden="true" /> : null}{action?.label ?? 'Show on wall'}</Button>}
     {action?.secondary}
+    <PreviousContentAction />
   </div>;
 }

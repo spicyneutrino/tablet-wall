@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { expect, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { ConfigSchema, TabletAssignmentResponseSchema } from './config';
-import { ColorDeliverySchema, DeviceIdSchema, DevicesSchema, TabletAssignmentCommandSchema } from './devices';
+import { ColorDeliverySchema, DeviceIdSchema, DeviceStatusSchema, DevicesSchema, TabletAssignmentCommandSchema } from './devices';
 import { DiagnosticsSchema } from './diagnostics';
 import { ErrorBodySchema, errorMessage } from './errors';
 import { ConfigEtagSchema, PlaylistEtagSchema, PlaybackVersionSchema } from './etag';
@@ -153,4 +153,15 @@ test('requires a model for an explicit assignment and parses the assignment resp
   expect(TabletAssignmentResponseSchema.parse({ assignment: { mode: 'manual', model_id: null }, suggestions: [], etag: 'config' })).toEqual({
     assignment: { mode: 'manual', model_id: null }, suggestions: [], etag: 'config',
   });
+});
+
+
+test('optional battery readings do not invalidate recorded device status', () => {
+  const device = { online: true, protocol: 3, caps: [] };
+  expect(DeviceStatusSchema.parse(device).battery).toBeUndefined();
+  expect(DeviceStatusSchema.parse({ ...device, battery: { percent: 100, charging: true } }).battery).toEqual({ percent: 100, charging: true });
+  for (const battery of [{ percent: -1, charging: false }, { percent: 101, charging: false },
+    { percent: 9.5, charging: false }, { percent: 9, charging: 'false' }, {}, 'invalid']) {
+    expect(DeviceStatusSchema.parse({ ...device, battery })).toMatchObject({ online: true, battery: null });
+  }
 });

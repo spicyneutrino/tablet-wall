@@ -54,6 +54,7 @@ The operator projection uses these canonical fields, without compatibility alias
 | `mapping` | `state`, `reason`, `revision`, `profile_revision`, `calibration_revision`, `health`, `viewport` |
 | `render` | `state`, `current`, `expected_token`, `accepted_token`, `accepted_status`, `received_at`, `age_ms`, `reason` |
 | `identify` | Nullable command metadata with `state`, `active`, and `remaining_ms` |
+| `battery` | Nullable `{ percent, charging }` from the live socket; `null` when unknown, stale, or offline. Advisory only, never persisted. |
 
 Only matching current paint evidence counts toward image display. An offline,
 hidden, stale, failed, unsupported, or identifying tablet does not count.

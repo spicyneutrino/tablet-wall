@@ -7,6 +7,10 @@
 # loopback:8000.
 {
 	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
 }
 
 https://{$WALL_HOTSPOT_IP}:8443 {

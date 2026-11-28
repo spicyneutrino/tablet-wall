@@ -12,6 +12,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { z } from 'zod';
 import { fleet } from './fixtures/fleet';
 
+export function isOfflineNetworkDiagnostic(message: string, browserName: string) {
+  return /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|WebSocket.*(closed|failed)|net::ERR_FAILED/.test(message)
+    || (browserName === 'webkit' && message === 'Failed to load resource: WebKit encountered an internal error');
+}
+
 const configSchema = z.looseObject({
   etag: z.string(),
   runtime: z.looseObject({ devices: z.record(z.string(), z.looseObject({

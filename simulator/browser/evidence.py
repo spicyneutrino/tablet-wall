@@ -24,6 +24,49 @@ PIXEL_TOLERANCE = 40
 GAP_TOLERANCE_MS = 150.0
 
 
+def superseded_static_fetch(events: list[dict[str, Any]], index: int) -> bool:
+    """Require a replacement fetch and displayed acknowledgement for a Stop abort."""
+    event = events[index]
+    if event.get("kind") != "request_failed" or event.get("error") != "net::ERR_ABORTED":
+        return False
+    before = events[:index]
+    stops = [i for i, item in enumerate(before)
+             if item.get("kind") == "ws_received"
+             and item.get("frame", {}).get("type") == "playback"
+             and item["frame"].get("state") == "stopped"]
+    if not stops:
+        return False
+    segment = before[stops[-1] + 1:]
+    renders = [item for item in segment if item.get("kind") == "ws_received"
+               and item.get("frame", {}).get("type") == "render"]
+    if not renders:
+        return False
+    render = renders[-1]
+    frame = render["frame"]
+    content = frame.get("scene", {}).get("content", {})
+    url = event.get("url", "")
+    if content.get("type") != "image" or not url.endswith("/assets/" + content.get("asset", "")):
+        return False
+    starts = [item for item in segment if item.get("kind") == "request_started"
+              and item.get("url") == url and item.get("resource_type") == "fetch"]
+    if not (any(item["time"] < render["time"] for item in starts)
+            and any(item["time"] > render["time"] for item in starts)):
+        return False
+    received = False
+    for item in events[index + 1:]:
+        kind = item.get("kind")
+        message = item.get("frame", {})
+        if kind == "ws_received" and message.get("type") in ("render", "playback"):
+            return False
+        if kind == "http" and item.get("url") == url and item.get("status") == 200:
+            received = True
+        if (received and kind == "ws_sent" and message.get("type") == "render_ack"
+                and message.get("status") == "displayed"
+                and message.get("token") == frame.get("token") and frame.get("token")):
+            return True
+    return False
+
+
 def percentile(values: list[float], p: float) -> float | None:
     """Nearest-rank percentile; ``inf`` sorts last. None for no samples."""
     if not values:

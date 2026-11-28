@@ -37,6 +37,11 @@ DEFAULT_WALL_HEIGHT = 1000
 # a replacement, so physical labels do not accumulate dead numbers.
 DEVICE_NUMBER_LEASE_S = 15 * 60
 ROSTER_CHECKPOINT_S = 60
+# Battery telemetry is optional heartbeat data, not presence: a reading older
+# than this is unknown even while ordinary heartbeats continue. The client
+# reports on the 5 s heartbeat, so 60 s tolerates missed reports without
+# resurrecting a value the tablet has already replaced.
+BATTERY_TTL_S = 60.0
 _logger = logging.getLogger(__name__)
 
 
@@ -173,6 +178,69 @@ def _is_online(device_id: str) -> bool:
     return age is not None and age <= HEARTBEAT_TIMEOUT_S
 
 
+def _battery_value(value: Any) -> dict[str, Any] | None:
+    """The optional heartbeat battery report, or ``None`` when malformed.
+
+    The wire contract is exactly ``{"percent": int 0..100, "charging": bool}``.
+    ``type(...) is`` is deliberate: a JSON ``true`` is not an integer here, and
+    a float such as ``50.0`` is not accepted as a percentage. A malformed
+    report is ignored by the heartbeat path, never raised.
+    """
+    if not isinstance(value, dict) or set(value) != {"percent", "charging"}:
+        return None
+    percent, charging = value["percent"], value["charging"]
+    if type(percent) is not int or not 0 <= percent <= 100:
+        return None
+    if type(charging) is not bool:
+        return None
+    return {"percent": percent, "charging": charging}
+
+
+def battery_status(device_id: str, *, now: float | None = None) -> dict[str, Any] | None:
+    """The current battery reading for the operator, or ``None`` if unknown.
+
+    Unknown covers absent, offline, and stale. Freshness uses the monotonic
+    expiry stamped when the report was received, not ``last_seen``: an
+    ordinary heartbeat without a battery must not keep an old reading alive.
+    """
+    record = devices.get(device_id)
+    if record is None or not _is_online(device_id):
+        return None
+    expires = record.get("battery_expires_mono")
+    if not isinstance(expires, (int, float)) or isinstance(expires, bool):
+        return None
+    current = time.monotonic() if now is None else now
+    if current >= expires:
+        return None
+    return _battery_value(record.get("battery"))
+
+
+def _expire_battery(device_id: str, *, now: float | None = None) -> bool:
+    """Forget an expired reading; True when a known reading became unknown."""
+    record = devices.get(device_id)
+    if record is None:
+        return False
+    if "battery" not in record:
+        record.pop("battery_expires_mono", None)
+        return False
+    expires = record.get("battery_expires_mono")
+    current = time.monotonic() if now is None else now
+    if (isinstance(expires, (int, float)) and not isinstance(expires, bool)
+            and current < expires):
+        return False
+    record.pop("battery", None)
+    record.pop("battery_expires_mono", None)
+    return True
+
+
+def _clear_battery(device_id: str) -> None:
+    """Forget a connection's battery when its socket is replaced or leaves."""
+    record = devices.get(device_id)
+    if record is not None:
+        record.pop("battery", None)
+        record.pop("battery_expires_mono", None)
+
+
 def _recycle_device_numbers(exclude: str | None = None) -> list[str]:
     """Release numbers held by tablets that have been gone for the lease.
 
@@ -234,13 +302,16 @@ def _device_record(device_id: str) -> dict[str, Any]:
     Also carries the version-2 additions: ``protocol`` (the major negotiated
     by the last socket, or None before any socket connected) and ``caps`` (the
     capabilities that socket advertised, empty until then). ``last_seen_mono``
-    is process-local bookkeeping and never leaves the process.
+    and the battery bookkeeping are process-local and never leave the process;
+    ``battery`` is projected only while the owning socket's report is fresh.
     """
     record = devices[device_id]
     return {
-        **{key: value for key, value in record.items() if key != "last_seen_mono"},
+        **{key: value for key, value in record.items()
+           if key not in ("last_seen_mono", "battery", "battery_expires_mono")},
         "protocol": record.get("protocol"),
         "caps": list(record.get("caps") or []),
+        "battery": battery_status(device_id),
         "online": _is_online(device_id),
     }
 

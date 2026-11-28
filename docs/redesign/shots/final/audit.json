@@ -1,0 +1,1681 @@
+{
+ "runs": {
+  "light/1440/main": {
+   "violations": [],
+   "cc_incomplete": 12,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "light/1440/selected": {
+   "violations": [],
+   "cc_incomplete": 12,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "light/1440/arrange": {
+   "violations": [],
+   "cc_incomplete": 17,
+   "cc_pass_nodes": 47,
+   "walk_fails": []
+  },
+  "light/1440/measure-model": {
+   "violations": [],
+   "cc_incomplete": 11,
+   "cc_pass_nodes": 35,
+   "walk_fails": []
+  },
+  "light/1440/measure-size": {
+   "violations": [],
+   "cc_incomplete": 10,
+   "cc_pass_nodes": 49,
+   "walk_fails": []
+  },
+  "light/1440/measure-ruler": {
+   "violations": [],
+   "cc_incomplete": 11,
+   "cc_pass_nodes": 50,
+   "walk_fails": []
+  },
+  "light/1440/measure-review": {
+   "violations": [],
+   "cc_incomplete": 10,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "light/1440/firstrun": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 24,
+   "walk_fails": []
+  },
+  "light/1440/loading": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 13,
+   "walk_fails": []
+  },
+  "light/1440/offline": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 43,
+   "walk_fails": []
+  },
+  "light/1440/unreachable": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "light/1440/uncertain": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 38,
+   "walk_fails": []
+  },
+  "light/1440/conflict": {
+   "violations": [],
+   "cc_incomplete": 17,
+   "cc_pass_nodes": 43,
+   "walk_fails": []
+  },
+  "light/1440/server": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "light/1440/data": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 19,
+   "walk_fails": []
+  },
+  "light/1440/playback": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 26,
+   "walk_fails": []
+  },
+  "light/1440/library": {
+   "violations": [],
+   "cc_incomplete": 16,
+   "cc_pass_nodes": 31,
+   "walk_fails": []
+  },
+  "light/1440/components": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 77,
+   "walk_fails": []
+  },
+  "light/390/main": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 37,
+   "walk_fails": []
+  },
+  "light/390/selected": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 36,
+   "walk_fails": []
+  },
+  "light/390/arrange": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 48,
+   "walk_fails": []
+  },
+  "light/390/measure-model": {
+   "violations": [],
+   "cc_incomplete": 7,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "light/390/measure-size": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 37,
+   "walk_fails": []
+  },
+  "light/390/measure-ruler": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "light/390/measure-review": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 29,
+   "walk_fails": []
+  },
+  "light/390/firstrun": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 22,
+   "walk_fails": []
+  },
+  "light/390/loading": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 12,
+   "walk_fails": []
+  },
+  "light/390/offline": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "light/390/unreachable": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 40,
+   "walk_fails": []
+  },
+  "light/390/uncertain": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "light/390/conflict": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 44,
+   "walk_fails": []
+  },
+  "light/390/server": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "light/390/data": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 20,
+   "walk_fails": []
+  },
+  "light/390/playback": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 26,
+   "walk_fails": []
+  },
+  "light/390/library": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 32,
+   "walk_fails": []
+  },
+  "light/390/components": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 77,
+   "walk_fails": []
+  },
+  "dark/1440/main": {
+   "violations": [],
+   "cc_incomplete": 12,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "dark/1440/selected": {
+   "violations": [],
+   "cc_incomplete": 12,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "dark/1440/arrange": {
+   "violations": [],
+   "cc_incomplete": 17,
+   "cc_pass_nodes": 47,
+   "walk_fails": []
+  },
+  "dark/1440/measure-model": {
+   "violations": [],
+   "cc_incomplete": 11,
+   "cc_pass_nodes": 35,
+   "walk_fails": []
+  },
+  "dark/1440/measure-size": {
+   "violations": [],
+   "cc_incomplete": 10,
+   "cc_pass_nodes": 49,
+   "walk_fails": []
+  },
+  "dark/1440/measure-ruler": {
+   "violations": [],
+   "cc_incomplete": 11,
+   "cc_pass_nodes": 50,
+   "walk_fails": []
+  },
+  "dark/1440/measure-review": {
+   "violations": [],
+   "cc_incomplete": 10,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "dark/1440/firstrun": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 24,
+   "walk_fails": []
+  },
+  "dark/1440/loading": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 13,
+   "walk_fails": []
+  },
+  "dark/1440/offline": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 43,
+   "walk_fails": []
+  },
+  "dark/1440/unreachable": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "dark/1440/uncertain": {
+   "violations": [],
+   "cc_incomplete": 15,
+   "cc_pass_nodes": 38,
+   "walk_fails": []
+  },
+  "dark/1440/conflict": {
+   "violations": [],
+   "cc_incomplete": 17,
+   "cc_pass_nodes": 43,
+   "walk_fails": []
+  },
+  "dark/1440/server": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "dark/1440/data": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 19,
+   "walk_fails": []
+  },
+  "dark/1440/playback": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 26,
+   "walk_fails": []
+  },
+  "dark/1440/library": {
+   "violations": [],
+   "cc_incomplete": 16,
+   "cc_pass_nodes": 31,
+   "walk_fails": []
+  },
+  "dark/1440/components": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 77,
+   "walk_fails": []
+  },
+  "dark/390/main": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 37,
+   "walk_fails": []
+  },
+  "dark/390/selected": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 36,
+   "walk_fails": []
+  },
+  "dark/390/arrange": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 48,
+   "walk_fails": []
+  },
+  "dark/390/measure-model": {
+   "violations": [],
+   "cc_incomplete": 7,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "dark/390/measure-size": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 37,
+   "walk_fails": []
+  },
+  "dark/390/measure-ruler": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "dark/390/measure-review": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 29,
+   "walk_fails": []
+  },
+  "dark/390/firstrun": {
+   "violations": [],
+   "cc_incomplete": 2,
+   "cc_pass_nodes": 22,
+   "walk_fails": []
+  },
+  "dark/390/loading": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 12,
+   "walk_fails": []
+  },
+  "dark/390/offline": {
+   "violations": [],
+   "cc_incomplete": 6,
+   "cc_pass_nodes": 41,
+   "walk_fails": []
+  },
+  "dark/390/unreachable": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 40,
+   "walk_fails": []
+  },
+  "dark/390/uncertain": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 39,
+   "walk_fails": []
+  },
+  "dark/390/conflict": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 44,
+   "walk_fails": []
+  },
+  "dark/390/server": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 23,
+   "walk_fails": []
+  },
+  "dark/390/data": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 20,
+   "walk_fails": []
+  },
+  "dark/390/playback": {
+   "violations": [],
+   "cc_incomplete": 1,
+   "cc_pass_nodes": 26,
+   "walk_fails": []
+  },
+  "dark/390/library": {
+   "violations": [],
+   "cc_incomplete": 5,
+   "cc_pass_nodes": 32,
+   "walk_fails": []
+  },
+  "dark/390/components": {
+   "violations": [],
+   "cc_incomplete": 0,
+   "cc_pass_nodes": 77,
+   "walk_fails": []
+  }
+ },
+ "pairs": [
+  {
+   "kind": "current-badge",
+   "fg": "#93a3ff",
+   "bg": "#252c4c",
+   "r": 5.78,
+   "min": 3,
+   "ok": true,
+   "where": "span.num \"2\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "current-badge",
+   "fg": "#93a3ff",
+   "bg": "#171a20",
+   "r": 7.41,
+   "min": 3,
+   "ok": true,
+   "where": "span.num.is-current \"2\"",
+   "theme": "dark",
+   "example": "dark/1440/selected"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#93a3ff",
+   "bg": "#3a1b19",
+   "r": 6.61,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-ghost \"Cancel\"",
+   "theme": "dark",
+   "example": "dark/1440/data"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#93a3ff",
+   "bg": "#171a20",
+   "r": 7.41,
+   "min": 3,
+   "ok": true,
+   "where": "button.row \"4FocusiPad mini 2Offline 12 mi\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-primary \"Show on wall\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#7c8497",
+   "bg": "#1f232b",
+   "r": 4.2,
+   "min": 3,
+   "ok": true,
+   "where": "input.input \"\"",
+   "theme": "dark",
+   "example": "dark/1440/playback"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#7c8497",
+   "bg": "#171a20",
+   "r": 4.65,
+   "min": 3,
+   "ok": true,
+   "where": "#nm \"\"",
+   "theme": "dark",
+   "example": "dark/1440/selected"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#7c8497",
+   "bg": "#0f1115",
+   "r": 5.04,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i1 \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#ff7b6e",
+   "bg": "#0f1115",
+   "r": 7.48,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i4 \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i3 \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#a3aab9",
+   "bg": "#0f1115",
+   "r": 8.11,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i2 \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "pressed-ring",
+   "fg": "#93a3ff",
+   "bg": "#1f232b",
+   "r": 6.69,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-ghost.btn-icon \"\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "pressed-ring",
+   "fg": "#93a3ff",
+   "bg": "#171a20",
+   "r": 7.41,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-ghost.btn-sm \"1 mm\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "pressed-ring",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-tonal \"Edit layoutEdit\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#7c8497",
+   "bg": "#0f1115",
+   "r": 5.04,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#93a3ff",
+   "bg": "#1f232b",
+   "r": 6.69,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch.mt-0.5 \"\"",
+   "theme": "dark",
+   "example": "dark/1440/playback"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch \"\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "tab-indicator",
+   "fg": "#93a3ff",
+   "bg": "#1f232b",
+   "r": 6.69,
+   "min": 3,
+   "ok": true,
+   "where": "#st-health \"Health\"",
+   "theme": "dark",
+   "example": "dark/1440/server"
+  },
+  {
+   "kind": "tab-indicator",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "#s-img \"Images\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#8f96a6",
+   "bg": "#20242b",
+   "r": 5.25,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.btn-lg \"Show on wall\"",
+   "theme": "dark",
+   "example": "dark/1440/selected"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#252c4c",
+   "r": 5.84,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption \"197.4 \u00d7 148.0 mm, \u00b10.5 mm\"",
+   "theme": "dark",
+   "example": "dark/1440/measure-ruler"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#262b34",
+   "r": 6.1,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.step-dot \"2\"",
+   "theme": "dark",
+   "example": "dark/1440/measure-model"
+  },
+  {
+   "kind": "text",
+   "fg": "#ff7b6e",
+   "bg": "#3a1b19",
+   "r": 6.15,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"Server unreachable\"",
+   "theme": "dark",
+   "example": "dark/1440/unreachable"
+  },
+  {
+   "kind": "text",
+   "fg": "#ff6b5f",
+   "bg": "#171a20",
+   "r": 6.24,
+   "min": 4.5,
+   "ok": true,
+   "where": "#ow-t \"On wall\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#33270e",
+   "r": 6.27,
+   "min": 4.5,
+   "ok": true,
+   "where": "dt.t-muted \"On wall now\"",
+   "theme": "dark",
+   "example": "dark/1440/conflict"
+  },
+  {
+   "kind": "text",
+   "fg": "#8f96a6",
+   "bg": "#0f1115",
+   "r": 6.37,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-ghost \"Redo\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#1f232b",
+   "r": 6.75,
+   "min": 4.5,
+   "ok": true,
+   "where": "#st-join \"Joining\"",
+   "theme": "dark",
+   "example": "dark/1440/server"
+  },
+  {
+   "kind": "text",
+   "fg": "#ff6b5f",
+   "bg": "#0f1115",
+   "r": 6.77,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.tally.tally-live \"On wall\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#ff7b6e",
+   "bg": "#171a20",
+   "r": 6.9,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption.truncate.!text-err \"Not confirmed\"",
+   "theme": "dark",
+   "example": "dark/1440/uncertain"
+  },
+  {
+   "kind": "text",
+   "fg": "#52d18d",
+   "bg": "#252c4c",
+   "r": 7.04,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#f0b44a",
+   "bg": "#252c4c",
+   "r": 7.34,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-warn \"Offline 12 min\"",
+   "theme": "dark",
+   "example": "dark/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#52d18d",
+   "bg": "#262b34",
+   "r": 7.35,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#52d18d",
+   "bg": "#11301f",
+   "r": 7.41,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"4 of 4 showing\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#171a20",
+   "r": 7.48,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption.truncate \"Cohort 3 flyer, Fill\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#ff7b6e",
+   "bg": "#0f1115",
+   "r": 7.48,
+   "min": 4.5,
+   "ok": true,
+   "where": "#cs-i4e \"Use a number above 0.\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#0e1014",
+   "bg": "#ff7b6e",
+   "r": 7.54,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-danger-solid \"Clear wall\"",
+   "theme": "dark",
+   "example": "dark/1440/data"
+  },
+  {
+   "kind": "text",
+   "fg": "#f0b44a",
+   "bg": "#33270e",
+   "r": 7.88,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"3 of 4 showing\"",
+   "theme": "dark",
+   "example": "dark/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.tally.tally-preview \"Preview\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#0e1014",
+   "bg": "#93a3ff",
+   "r": 8.09,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.btn-lg \"Show on wall\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#a3aab9",
+   "bg": "#0f1115",
+   "r": 8.11,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-muted.max-sm:hidden \", not on the wall yet\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#52d18d",
+   "bg": "#171a20",
+   "r": 9.02,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#c9d0ff",
+   "bg": "#252c4c",
+   "r": 9.04,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.max-sm:hidden \"Edit layout\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "text",
+   "fg": "#f0b44a",
+   "bg": "#171a20",
+   "r": 9.4,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-warn \"Offline 12 min\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#0e1014",
+   "bg": "#ffa196",
+   "r": 9.78,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-danger-solid.is-hover \"Clear wall\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#313744",
+   "r": 9.99,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-tonal.is-hover \"Identify\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#0e1014",
+   "bg": "#b3beff",
+   "r": 10.63,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.is-hover \"Show on wall\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#252c4c",
+   "r": 11.39,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.row-name.flex-1 \"Tablet 2\"",
+   "theme": "dark",
+   "example": "dark/1440/arrange"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#262b34",
+   "r": 11.9,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-tonal.ml-auto \"Edit layout\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#11301f",
+   "r": 11.99,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"Checked at 10:52. Nothing need\"",
+   "theme": "dark",
+   "example": "dark/1440/server"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#33270e",
+   "r": 12.23,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"Offline for 12 minutes. Wake i\"",
+   "theme": "dark",
+   "example": "dark/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#3a1b19",
+   "r": 13.02,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"The tablets keep showing their\"",
+   "theme": "dark",
+   "example": "dark/1440/unreachable"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#1f232b",
+   "r": 13.19,
+   "min": 4.5,
+   "ok": true,
+   "where": "a.skip \"Skip to preview\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#171a20",
+   "r": 14.59,
+   "min": 4.5,
+   "ok": true,
+   "where": "#bt \"Tablets\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#e8ebf1",
+   "bg": "#0f1115",
+   "r": 15.82,
+   "min": 4.5,
+   "ok": true,
+   "where": "h1.t-heading.whitespace-nowrap.truncate \"Tablet wall\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#eef0f4",
+   "bg": "#000000",
+   "r": 18.41,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-heading \"No tablets on the wall yet\"",
+   "theme": "dark",
+   "example": "dark/1440/firstrun"
+  },
+  {
+   "kind": "text-large",
+   "fg": "#e8ebf1",
+   "bg": "#1f232b",
+   "r": 13.19,
+   "min": 3,
+   "ok": true,
+   "where": "#srv-t \"Server\"",
+   "theme": "dark",
+   "example": "dark/1440/server"
+  },
+  {
+   "kind": "text-large",
+   "fg": "#e8ebf1",
+   "bg": "#171a20",
+   "r": 14.59,
+   "min": 3,
+   "ok": true,
+   "where": "#t2t \"Tablet 2\"",
+   "theme": "dark",
+   "example": "dark/1440/selected"
+  },
+  {
+   "kind": "text-large",
+   "fg": "#e8ebf1",
+   "bg": "#0f1115",
+   "r": 15.82,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-title \"Component states\"",
+   "theme": "dark",
+   "example": "dark/1440/components"
+  },
+  {
+   "kind": "thumb-ring",
+   "fg": "#93a3ff",
+   "bg": "#0f1115",
+   "r": 8.03,
+   "min": 3,
+   "ok": true,
+   "where": "#src-grid \"Calibration grid\"",
+   "theme": "dark",
+   "example": "dark/1440/main"
+  },
+  {
+   "kind": "current-badge",
+   "fg": "#3242c0",
+   "bg": "#e7e9fb",
+   "r": 6.52,
+   "min": 3,
+   "ok": true,
+   "where": "span.num \"2\"",
+   "theme": "light",
+   "example": "light/1440/arrange"
+  },
+  {
+   "kind": "current-badge",
+   "fg": "#3242c0",
+   "bg": "#ffffff",
+   "r": 7.85,
+   "min": 3,
+   "ok": true,
+   "where": "span.num.is-current \"2\"",
+   "theme": "light",
+   "example": "light/1440/selected"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#3242c0",
+   "bg": "#fbe9e7",
+   "r": 6.69,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-ghost \"Cancel\"",
+   "theme": "light",
+   "example": "light/1440/data"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-primary \"Show on wall\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "focus-ring",
+   "fg": "#3242c0",
+   "bg": "#ffffff",
+   "r": 7.85,
+   "min": 3,
+   "ok": true,
+   "where": "button.row \"4FocusiPad mini 2Offline 12 mi\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#767d90",
+   "bg": "#f1f2f5",
+   "r": 3.67,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i1 \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#767d90",
+   "bg": "#ffffff",
+   "r": 4.11,
+   "min": 3,
+   "ok": true,
+   "where": "#nm \"\"",
+   "theme": "light",
+   "example": "light/1440/selected"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#b3261e",
+   "bg": "#f1f2f5",
+   "r": 5.84,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i4 \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#535a68",
+   "bg": "#f1f2f5",
+   "r": 6.19,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i2 \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "input-border",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-i3 \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "pressed-ring",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-tonal \"Edit layoutEdit\"",
+   "theme": "light",
+   "example": "light/1440/arrange"
+  },
+  {
+   "kind": "pressed-ring",
+   "fg": "#3242c0",
+   "bg": "#ffffff",
+   "r": 7.85,
+   "min": 3,
+   "ok": true,
+   "where": "button.btn.btn-ghost.btn-icon \"\"",
+   "theme": "light",
+   "example": "light/1440/arrange"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#767d90",
+   "bg": "#f1f2f5",
+   "r": 3.67,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch \"\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "switch-track",
+   "fg": "#3242c0",
+   "bg": "#ffffff",
+   "r": 7.85,
+   "min": 3,
+   "ok": true,
+   "where": "input.switch.mt-0.5 \"\"",
+   "theme": "light",
+   "example": "light/1440/playback"
+  },
+  {
+   "kind": "tab-indicator",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "#s-img \"Images\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "tab-indicator",
+   "fg": "#3242c0",
+   "bg": "#ffffff",
+   "r": 7.85,
+   "min": 3,
+   "ok": true,
+   "where": "#st-health \"Health\"",
+   "theme": "light",
+   "example": "light/1440/server"
+  },
+  {
+   "kind": "text",
+   "fg": "#5f6676",
+   "bg": "#e3e6ec",
+   "r": 4.6,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.btn-lg \"Show on wall\"",
+   "theme": "light",
+   "example": "light/1440/selected"
+  },
+  {
+   "kind": "text",
+   "fg": "#11733b",
+   "bg": "#e3e6ec",
+   "r": 4.75,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#11733b",
+   "bg": "#e7e9fb",
+   "r": 4.93,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#5f6676",
+   "bg": "#f1f2f5",
+   "r": 5.14,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-ghost \"Redo\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#11733b",
+   "bg": "#e2f3e8",
+   "r": 5.15,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"4 of 4 showing\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#c4221a",
+   "bg": "#f1f2f5",
+   "r": 5.22,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.tally.tally-live \"On wall\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#875000",
+   "bg": "#e7e9fb",
+   "r": 5.49,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-warn \"Offline 12 min\"",
+   "theme": "light",
+   "example": "light/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#535a68",
+   "bg": "#e3e6ec",
+   "r": 5.54,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.step-dot \"2\"",
+   "theme": "light",
+   "example": "light/1440/measure-model"
+  },
+  {
+   "kind": "text",
+   "fg": "#b3261e",
+   "bg": "#fbe9e7",
+   "r": 5.58,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"Server unreachable\"",
+   "theme": "light",
+   "example": "light/1440/unreachable"
+  },
+  {
+   "kind": "text",
+   "fg": "#535a68",
+   "bg": "#e7e9fb",
+   "r": 5.76,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption \"197.4 \u00d7 148.0 mm, \u00b10.5 mm\"",
+   "theme": "light",
+   "example": "light/1440/measure-ruler"
+  },
+  {
+   "kind": "text",
+   "fg": "#875000",
+   "bg": "#fcefd6",
+   "r": 5.81,
+   "min": 4.5,
+   "ok": true,
+   "where": "span. \"3 of 4 showing\"",
+   "theme": "light",
+   "example": "light/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#b3261e",
+   "bg": "#f1f2f5",
+   "r": 5.84,
+   "min": 4.5,
+   "ok": true,
+   "where": "#cs-i4e \"Use a number above 0.\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#c4221a",
+   "bg": "#ffffff",
+   "r": 5.85,
+   "min": 4.5,
+   "ok": true,
+   "where": "#ow-t \"On wall\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#11733b",
+   "bg": "#ffffff",
+   "r": 5.93,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-ok \"Showing\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#535a68",
+   "bg": "#fcefd6",
+   "r": 6.09,
+   "min": 4.5,
+   "ok": true,
+   "where": "dt.t-muted \"On wall now\"",
+   "theme": "light",
+   "example": "light/1440/conflict"
+  },
+  {
+   "kind": "text",
+   "fg": "#535a68",
+   "bg": "#f1f2f5",
+   "r": 6.19,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-muted.max-sm:hidden \", not on the wall yet\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#b3261e",
+   "bg": "#ffffff",
+   "r": 6.54,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption.truncate.!text-err \"Not confirmed\"",
+   "theme": "light",
+   "example": "light/1440/uncertain"
+  },
+  {
+   "kind": "text",
+   "fg": "#ffffff",
+   "bg": "#b3261e",
+   "r": 6.54,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-danger-solid \"Clear wall\"",
+   "theme": "light",
+   "example": "light/1440/data"
+  },
+  {
+   "kind": "text",
+   "fg": "#875000",
+   "bg": "#ffffff",
+   "r": 6.61,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.state.state-warn \"Offline 12 min\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#535a68",
+   "bg": "#ffffff",
+   "r": 6.93,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.t-caption.truncate \"Cohort 3 flyer, Fill\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.tally.tally-preview \"Preview\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#ffffff",
+   "bg": "#3242c0",
+   "r": 7.85,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.btn-lg \"Show on wall\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#26339c",
+   "bg": "#e7e9fb",
+   "r": 8.57,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.max-sm:hidden \"Edit layout\"",
+   "theme": "light",
+   "example": "light/1440/arrange"
+  },
+  {
+   "kind": "text",
+   "fg": "#ffffff",
+   "bg": "#8f1d17",
+   "r": 8.91,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-danger-solid.is-hover \"Clear wall\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#ffffff",
+   "bg": "#26339c",
+   "r": 10.31,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-primary.is-hover \"Show on wall\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#d6dae2",
+   "r": 12.92,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-tonal.is-hover \"Identify\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#e3e6ec",
+   "r": 14.48,
+   "min": 4.5,
+   "ok": true,
+   "where": "button.btn.btn-tonal.ml-auto \"Edit layout\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#e7e9fb",
+   "r": 15.04,
+   "min": 4.5,
+   "ok": true,
+   "where": "span.row-name.flex-1 \"Tablet 2\"",
+   "theme": "light",
+   "example": "light/1440/arrange"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#fbe9e7",
+   "r": 15.44,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"The tablets keep showing their\"",
+   "theme": "light",
+   "example": "light/1440/unreachable"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#e2f3e8",
+   "r": 15.7,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"Checked at 10:52. Nothing need\"",
+   "theme": "light",
+   "example": "light/1440/server"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#fcefd6",
+   "r": 15.91,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-body \"Offline for 12 minutes. Wake i\"",
+   "theme": "light",
+   "example": "light/1440/offline"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#f1f2f5",
+   "r": 16.17,
+   "min": 4.5,
+   "ok": true,
+   "where": "h1.t-heading.whitespace-nowrap.truncate \"Tablet wall\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text",
+   "fg": "#eef0f4",
+   "bg": "#0a0b0e",
+   "r": 17.25,
+   "min": 4.5,
+   "ok": true,
+   "where": "p.t-heading \"No tablets on the wall yet\"",
+   "theme": "light",
+   "example": "light/1440/firstrun"
+  },
+  {
+   "kind": "text",
+   "fg": "#14161b",
+   "bg": "#ffffff",
+   "r": 18.1,
+   "min": 4.5,
+   "ok": true,
+   "where": "a.skip \"Skip to preview\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  },
+  {
+   "kind": "text-large",
+   "fg": "#14161b",
+   "bg": "#f1f2f5",
+   "r": 16.17,
+   "min": 3,
+   "ok": true,
+   "where": "#cs-title \"Component states\"",
+   "theme": "light",
+   "example": "light/1440/components"
+  },
+  {
+   "kind": "text-large",
+   "fg": "#14161b",
+   "bg": "#ffffff",
+   "r": 18.1,
+   "min": 3,
+   "ok": true,
+   "where": "#t2t \"Tablet 2\"",
+   "theme": "light",
+   "example": "light/1440/selected"
+  },
+  {
+   "kind": "thumb-ring",
+   "fg": "#3242c0",
+   "bg": "#f1f2f5",
+   "r": 7.01,
+   "min": 3,
+   "ok": true,
+   "where": "#src-grid \"Calibration grid\"",
+   "theme": "light",
+   "example": "light/1440/main"
+  }
+ ]
+}

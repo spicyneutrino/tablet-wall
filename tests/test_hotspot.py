@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -262,6 +263,55 @@ hotspot.run(hotspot.Settings(**{hotspot.asdict(settings)!r}), "127.0.0.1", Path(
                 assert connection.connect_ex(("127.0.0.1", port)) != 0
 
 
+@pytest.mark.skipif(shutil.which("caddy") is None, reason="Caddy is not installed")
+def test_real_https_launcher_creates_a_trusted_ca_and_secure_origin(tmp_path):
+    backend_port, tablet_port = free_port(), free_port()
+    data = tmp_path / "data"
+    config = tmp_path / "hotspot.json"
+    removed = tmp_path / "firewall-removed"
+    settings = hotspot.Settings("ap-test", str(data), backend_port, tablet_port, https=True)
+    code = f'''
+from pathlib import Path
+from deploy import hotspot
+hotspot.firewall_open = lambda interface, port, ownership: ownership.write_text('{{"zone":"test-zone","port":' + str(port) + '}}')
+hotspot.command = lambda *args: Path({str(removed)!r}).write_text(" ".join(args))
+hotspot.run(hotspot.Settings(**{hotspot.asdict(settings)!r}), "127.0.0.1", Path({str(config)!r}))
+'''
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith(("TABLET_WALL_", "WALL_"))}
+    launcher = tmp_path / "launcher.log"
+    with launcher.open("w") as output:
+        process = subprocess.Popen([sys.executable, "-c", code], cwd=hotspot.ROOT,
+                                   env=env, stdout=output, stderr=output)
+        try:
+            deadline = time.monotonic() + 30
+            while "Ready." not in launcher.read_text() and process.poll() is None \
+                    and time.monotonic() < deadline:
+                time.sleep(.1)
+            assert config.exists(), launcher.read_text() + (data / "caddy.log").read_text()
+            ca = tmp_path / "data-home" / "caddy/pki/authorities/local/root.crt"
+            assert ca.is_file()
+            assert (data / "caddy-root.crt").read_bytes() == ca.read_bytes()
+            assert json.loads(config.read_text())["https"] is True
+            context = ssl.create_default_context(cafile=str(ca))
+            tablet = f"https://127.0.0.1:{tablet_port}"
+            operator = f"http://127.0.0.1:{backend_port}"
+            assert httpx.get(tablet + "/client/", verify=context).status_code == 200
+            redirect = httpx.get(tablet + "/client", verify=context, follow_redirects=False)
+            assert redirect.status_code == 308
+            assert redirect.headers["location"] == "/client/"
+            assert httpx.get(tablet + "/controller/", verify=context).status_code == 403
+            with pytest.raises(httpx.ConnectError):
+                httpx.get(tablet + "/client/", timeout=5)
+            assert httpx.get(operator + "/api/v3/config").status_code == 200
+            assert "HTTPS: battery and wake lock" in launcher.read_text()
+        finally:
+            process.terminate()
+            process.wait(timeout=15)
+    assert process.returncode == 0
+    assert removed.read_text() == f"firewall-cmd --zone=test-zone --remove-port={tablet_port}/tcp"
+
+
 def test_hotspot_name_reads_the_active_access_point_ssid(monkeypatch):
     def command(*argv):
         if argv == ("nmcli", "-t", "-f", "UUID,DEVICE", "connection", "show", "--active"):
@@ -304,6 +354,69 @@ def test_preflight_names_local_only_upload_opt_in(tmp_path, capsys):
     settings = hotspot.Settings("ap0", str(tmp_path / "wall"), 18000, 18080)
     hotspot.preflight(settings, "10.42.0.1", "Wall-Lab", operator_uploads=True)
     assert "Image uploads: this computer only" in capsys.readouterr().out
+
+
+def test_generated_https_config_uses_a_local_ca_and_avoids_http3():
+    config = hotspot.proxy_config("10.42.0.1", 8443, True)
+    assert "https://10.42.0.1:8443" in config
+    assert "tls internal" in config
+    assert "skip_install_trust" in config
+    assert "disable_redirects" in config
+    assert "auto_https off" not in config
+    assert "protocols h1 h2" in config
+
+
+def test_generated_http_config_stays_plain_and_does_not_mount_tls():
+    config = hotspot.proxy_config("10.42.0.1", 8080)
+    assert "http://10.42.0.1:8080" in config
+    assert "tls internal" not in config
+    assert "auto_https off" in config
+
+
+def test_preflight_names_https_ca_and_secure_context(tmp_path, capsys):
+    settings = hotspot.Settings("ap0", str(tmp_path / "wall"), 18000, 18080, https=True)
+    hotspot.preflight(settings, "10.42.0.1", "Wall-Lab", ca=tmp_path / "root.crt")
+    output = capsys.readouterr().out
+    assert "https://10.42.0.1:18080/client/" in output
+    assert "Tablet CA:" in output
+    assert "Install and trust" in output
+    assert "Battery, wake lock" not in output
+
+
+def test_backend_environment_uses_the_https_tablet_origin(tmp_path):
+    settings = hotspot.Settings("ap0", str(tmp_path), 18000, 18080, https=True)
+    env = hotspot.backend_environment(settings, "10.42.0.1", tmp_path, None, False)
+    assert env["TABLET_WALL_TABLET_ORIGIN"] == "https://10.42.0.1:18080"
+    assert env["TABLET_WALL_OPERATOR_ORIGIN"] == "http://127.0.0.1:18000"
+
+
+def test_client_assets_are_derived_from_the_shipped_page():
+    paths = hotspot.client_asset_paths()
+    assert any(path.startswith("ruler.js") for path in paths)
+    assert any(path.startswith("client.js") for path in paths)
+    assert all(not path.startswith(("http:", "https:", "//", "data:")) for path in paths)
+
+
+def test_saved_https_scheme_round_trips_and_cli_overrides(tmp_path, monkeypatch):
+    config = tmp_path / "hotspot.json"
+    settings = hotspot.Settings("ap0", str(tmp_path / "wall"), 18000, 18080, https=True)
+    hotspot.save_json(config, hotspot.asdict(settings))
+    monkeypatch.setattr(hotspot, "hotspot_address", lambda _: ("ap0", "10.42.0.1"))
+    loaded, _ = hotspot.read_settings(config, args())
+    assert loaded.https is True
+    overridden, _ = hotspot.read_settings(config, args(https=False))
+    assert overridden.https is False
+
+
+def test_caddy_ca_path_uses_the_reported_app_data_dir(tmp_path, monkeypatch):
+    def run(argv, **kwargs):
+        assert argv[-1] == "environ"
+        return subprocess.CompletedProcess(
+            argv, 0, stdout=f"caddy.AppDataDir={tmp_path}\n", stderr="",
+        )
+
+    monkeypatch.setattr(hotspot.subprocess, "run", run)
+    assert hotspot.caddy_ca_path() == tmp_path / "pki/authorities/local/root.crt"
 
 
 @pytest.mark.parametrize("mode", ["proxy", "loopback", "unknown", ""])

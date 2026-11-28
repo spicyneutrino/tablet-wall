@@ -1,4 +1,4 @@
-"""Run the tablet-only HTTP ingress on an active NetworkManager hotspot."""
+"""Run the tablet-only HTTPS or HTTP ingress on an active NetworkManager hotspot."""
 
 import argparse
 import base64
@@ -12,11 +12,13 @@ from pathlib import Path
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import threading
 import time
 from dataclasses import asdict, dataclass
+from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 from deploy import log_rotation
@@ -31,6 +33,7 @@ class Settings:
     data_dir: str
     backend_port: int = 8000
     tablet_port: int = 8080
+    https: bool = False
 
 
 def command(*args: str) -> str:
@@ -105,11 +108,16 @@ def read_settings(path: Path, args: argparse.Namespace) -> tuple[Settings, str]:
         raise ValueError(f"{path} must contain a settings object.")
     interface, address = hotspot_address(args.interface or saved.get("interface"))
     default_data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "tablet-wall-ai"
+    requested_https = getattr(args, "https", None)
+    https = saved.get("https", False) if requested_https is None else requested_https
+    if type(https) is not bool:
+        raise ValueError("The saved https setting must be true or false.")
     settings = Settings(
         interface=interface,
         data_dir=str(Path(args.data_dir or saved.get("data_dir", default_data)).expanduser().resolve()),
         backend_port=args.backend_port if args.backend_port is not None else saved.get("backend_port", 8000),
         tablet_port=args.tablet_port if args.tablet_port is not None else saved.get("tablet_port", 8080),
+        https=https,
     )
     for port in (settings.backend_port, settings.tablet_port):
         if type(port) is not int or not 1024 <= port <= 65535:
@@ -119,19 +127,70 @@ def read_settings(path: Path, args: argparse.Namespace) -> tuple[Settings, str]:
     return settings, address
 
 
-def proxy_config(address: str, port: int) -> str:
+def proxy_config(address: str, port: int, https: bool = False) -> str:
+    """The generated Caddyfile for one tablet listener.
+
+    HTTPS uses Caddy's local CA. ``auto_https off`` disables the explicit
+    TLS site as well on Caddy 2.11, so HTTPS uses ``disable_redirects``.
+    ``skip_install_trust`` stops Caddy from trying to install the root into
+    the host trust store with sudo; the launcher verifies with root.crt and
+    each tablet is trusted separately.
+    """
     rules = json.dumps(str(ROOT / "deploy/tablet-routes.caddy"))
+    scheme = "https" if https else "http"
+    auto_https = "disable_redirects" if https else "off"
+    trust = ("\n    skip_install_trust\n    servers {\n        protocols h1 h2\n    }"
+             if https else "")
+    tls = "\n    tls internal" if https else ""
     return f'''{{
     admin off
-    auto_https off
+    auto_https {auto_https}{trust}
     persist_config off
     grace_period 2s
 }}
-http://{address}:{port} {{
-    bind {address}
+{scheme}://{address}:{port} {{
+    bind {address}{tls}
     import {rules}
 }}
 '''
+
+
+def caddy_app_data_dir() -> Path:
+    """Caddy's data directory, as its own environment reports it."""
+    binary = os.environ.get("CADDY_BIN", "caddy")
+    result = subprocess.run(
+        [binary, "environ"], capture_output=True, text=True, timeout=15,
+    )
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise RuntimeError(f"Cannot read Caddy's data directory: {detail}")
+    for line in result.stdout.splitlines():
+        if line.startswith("caddy.AppDataDir="):
+            value = line.split("=", 1)[1].strip()
+            if value:
+                return Path(value).expanduser().resolve()
+    raise RuntimeError("Caddy did not report caddy.AppDataDir.")
+
+
+def caddy_ca_path() -> Path:
+    """The public root certificate for Caddy's local certificate authority."""
+    return caddy_app_data_dir() / "pki/authorities/local/root.crt"
+
+
+def wait_for_ca(path: Path, children: list[subprocess.Popen[bytes]],
+                stopped: threading.Event,
+                logs: tuple[log_rotation.LogPump, ...] = ()) -> None:
+    """Wait for Caddy to create the local CA root, then verify it exists."""
+    deadline = time.monotonic() + 20
+    while not stopped.is_set() and time.monotonic() < deadline:
+        check_servers(children, logs)
+        if path.is_file():
+            return
+        stopped.wait(.1)
+    raise RuntimeError(
+        f"Caddy did not create its local CA at {path}. "
+        "Check caddy.log and the Caddy data directory."
+    )
 
 
 def recover_firewall(ownership_path: Path) -> None:
@@ -158,9 +217,43 @@ def firewall_open(interface: str, port: int, ownership_path: Path) -> None:
     command("firewall-cmd", f"--zone={zone}", f"--add-port={port}/tcp")
 
 
-def http_request(origin: str, path: str, method: str = "GET", body: str | None = None):
+class _ClientAssets(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.paths: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        values = dict(attrs)
+        if tag == "script" and values.get("src"):
+            self.paths.append(values["src"])
+        elif tag == "link" and values.get("rel") in {"stylesheet", "icon"} and values.get("href"):
+            self.paths.append(values["href"])
+
+
+def client_asset_paths() -> list[str]:
+    """Same-origin assets the tablet page needs, from its own markup.
+
+    The route allowlist is hand-maintained. Parsing index.html means a new
+    script or stylesheet cannot silently 403 on a tablet while the launcher
+    still reports Ready.
+    """
+    parser = _ClientAssets()
+    parser.feed((ROOT / "frontend/client/index.html").read_text())
+    return [path for path in parser.paths
+            if path and not path.startswith(("http:", "https:", "data:", "//"))]
+
+
+def http_request(origin: str, path: str, method: str = "GET", body: str | None = None,
+                 ca: Path | None = None):
     url = urlsplit(origin)
-    connection = http.client.HTTPConnection(str(url.hostname), url.port, timeout=2)
+    connection: http.client.HTTPConnection
+    if url.scheme == "https":
+        context = ssl.create_default_context(cafile=str(ca) if ca else None)
+        connection = http.client.HTTPSConnection(
+            str(url.hostname), url.port, timeout=2, context=context,
+        )
+    else:
+        connection = http.client.HTTPConnection(str(url.hostname), url.port, timeout=2)
     try:
         headers = {"Content-Type": "application/json"} if body is not None else {}
         connection.request(method, path, body=body, headers=headers)
@@ -170,32 +263,56 @@ def http_request(origin: str, path: str, method: str = "GET", body: str | None =
         connection.close()
 
 
-def startup_checks(tablet: str, operator: str) -> None:
+def startup_checks(tablet: str, operator: str, ca: Path | None = None) -> None:
     status, _, data = http_request(operator, "/operator-config")
     if status != 200 or json.loads(data).get("tablet_origin") != tablet:
         raise RuntimeError("The controller does not advertise the hotspot origin.")
-    for path in ("/client/", "/client/client.js", "/client/client.css", "/client/view.js"):
-        status, _, data = http_request(tablet, path)
+    paths = ["/client/", "/client/index.html"] + [
+        f"/client/{path}" for path in client_asset_paths()
+    ]
+    for path in paths:
+        status, _, data = http_request(tablet, path, ca=ca)
         if status != 200 or not data:
-            raise RuntimeError(f"Tablet page check failed: {path} returned {status}.")
-    status, headers, _ = http_request(tablet, "/client")
+            raise RuntimeError(
+                f"Tablet page check failed: {path} returned {status}. "
+                "Add the asset to deploy/tablet-routes.caddy if it is new."
+            )
+    status, headers, _ = http_request(tablet, "/client", ca=ca)
     if status != 308 or headers.get("Location") != "/client/":
         raise RuntimeError("The /client to /client/ redirect is missing.")
-    status, _, _ = http_request(tablet, "/devices/register", "POST", "{}")
+    status, _, _ = http_request(tablet, "/devices/register", "POST", "{}", ca=ca)
     if status != 422:
         raise RuntimeError(f"Registration check returned {status}, expected payload validation.")
     for path in ("/controller/app/", "/wall", "/devices", "/ws/controller", "/docs"):
-        status, _, _ = http_request(tablet, path)
+        status, _, _ = http_request(tablet, path, ca=ca)
         if status != 403:
             raise RuntimeError(f"The tablet listener exposes an operator route: {path}.")
     url = urlsplit(tablet)
+    if url.scheme == "https" and ca is None:
+        raise RuntimeError("An HTTPS startup check needs Caddy's CA root.")
+    if url.scheme == "https":
+        try:
+            status, _, _ = http_request(f"http://{url.hostname}:{url.port}", "/client/")
+        except (OSError, http.client.HTTPException, ssl.SSLError):
+            status = None
+        if status == 200:
+            raise RuntimeError("The HTTPS tablet port also serves the client over plaintext HTTP.")
     key = base64.b64encode(os.urandom(16)).decode()
     request = (
         "GET /ws/device?device_id=00000000-0000-4000-8000-000000000001&protocol=2 HTTP/1.1\r\n"
         f"Host: {url.netloc}\r\nOrigin: {tablet}\r\nConnection: Upgrade\r\n"
         f"Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n"
     )
-    with socket.create_connection((str(url.hostname), url.port or 80), timeout=3) as connection:
+    port = url.port or (443 if url.scheme == "https" else 80)
+    raw = socket.create_connection((str(url.hostname), port), timeout=3)
+    connection: socket.socket
+    if url.scheme == "https":
+        context = ssl.create_default_context(cafile=str(ca))
+        context.set_alpn_protocols(["http/1.1"])
+        connection = context.wrap_socket(raw, server_hostname=str(url.hostname))
+    else:
+        connection = raw
+    try:
         connection.sendall(request.encode())
         reply = b""
         while b"\r\n\r\n" not in reply and len(reply) < 8192:
@@ -203,6 +320,8 @@ def startup_checks(tablet: str, operator: str) -> None:
             if not chunk:
                 break
             reply += chunk
+    finally:
+        connection.close()
     expected = base64.b64encode(hashlib.sha1(
         (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()
     ).digest())
@@ -218,14 +337,14 @@ def check_servers(children: list[subprocess.Popen[bytes]], logs: tuple[log_rotat
 
 
 def wait_for(origin: str, children: list[subprocess.Popen[bytes]], stopped: threading.Event,
-             logs: tuple[log_rotation.LogPump, ...] = ()) -> None:
+             logs: tuple[log_rotation.LogPump, ...] = (), ca: Path | None = None) -> None:
     deadline = time.monotonic() + 20
     while not stopped.is_set() and time.monotonic() < deadline:
         check_servers(children, logs)
         try:
-            http_request(origin, "/client/")
+            http_request(origin, "/client/", ca=ca)
             return
-        except (OSError, http.client.HTTPException):
+        except (OSError, http.client.HTTPException, ssl.SSLError):
             stopped.wait(.1)
     raise RuntimeError("Startup stopped or timed out. See backend.log and caddy.log.")
 
@@ -245,10 +364,25 @@ def run(settings: Settings, address: str, config_path: Path,
 
 
 def preflight(settings: Settings, address: str, wifi_name: str | None,
-              operator_uploads: bool = False) -> None:
+              operator_uploads: bool = False, ca: Path | None = None) -> None:
     """Print the settings this launch will actually use, before it binds."""
-    tablet = f"http://{address}:{settings.tablet_port}/client/"
+    scheme = "https" if settings.https else "http"
+    tablet = f"{scheme}://{address}:{settings.tablet_port}/client/"
     operator = f"http://127.0.0.1:{settings.backend_port}"
+    if settings.https:
+        security = (
+            "  Security: HTTPS tablet origin with Caddy's local CA; the controller "
+            "stays on loopback HTTP; app authentication unset; not safe on shared or venue Wi-Fi.\n"
+            f"  Tablet CA: {ca or 'created when Caddy starts'}\n"
+            "  Install and trust that public certificate on every tablet before opening the URL.\n"
+            "  Changing scheme, host, or port creates a new origin and resets tablet identity and placement."
+        )
+    else:
+        security = (
+            "  Security: HTTP trusted-hotspot trial; app authentication unset; "
+            "not safe on shared or venue Wi-Fi.\n"
+            "  Battery, wake lock and secure clipboard need HTTPS; rerun with --https."
+        )
     print(f"Preflight: interface {settings.interface}; hotspot address {address}\n"
           f"  Tablet URL: {tablet}\n"
           f"  Controller (this computer only): {operator}/controller/app/\n"
@@ -256,19 +390,19 @@ def preflight(settings: Settings, address: str, wifi_name: str | None,
           f"  Wi-Fi network: {wifi_name or 'unknown'}\n"
           f"  Data and logs: {settings.data_dir} "
           "(wall.db, assets/, media/, backend.log, caddy.log)\n"
-          "  Security: HTTP trusted-hotspot trial; app authentication unset; "
-          "not safe on shared or venue Wi-Fi.",
+          f"{security}",
           flush=True)
 
 
 def backend_environment(settings: Settings, address: str, data: Path,
                         wifi_name: str | None, operator_uploads: bool) -> dict[str, str]:
+    scheme = "https" if settings.https else "http"
     env = {
         **os.environ,
         "TABLET_WALL_DB": str(data / "wall.db"),
         "TABLET_WALL_ASSET_DIR": str(data / "assets"),
         "TABLET_WALL_MEDIA_DIR": str(data / "media"),
-        "TABLET_WALL_TABLET_ORIGIN": f"http://{address}:{settings.tablet_port}",
+        "TABLET_WALL_TABLET_ORIGIN": f"{scheme}://{address}:{settings.tablet_port}",
         "TABLET_WALL_OPERATOR_ORIGIN": f"http://127.0.0.1:{settings.backend_port}",
         "WALL_BACKEND_PORT": str(settings.backend_port),
         "TABLET_WALL_UPLOAD_MODE": "loopback" if operator_uploads else "disabled",
@@ -322,7 +456,8 @@ def readiness_summary(operator: str) -> dict | None:
 
 def _run(settings: Settings, address: str, config_path: Path, ownership_path: Path,
          wifi_name: str | None = None, operator_uploads: bool = False) -> None:
-    tablet = f"http://{address}:{settings.tablet_port}"
+    scheme = "https" if settings.https else "http"
+    tablet = f"{scheme}://{address}:{settings.tablet_port}"
     operator = f"http://127.0.0.1:{settings.backend_port}"
     for host, port in (("127.0.0.1", settings.backend_port), (address, settings.tablet_port)):
         with socket.socket() as probe:
@@ -337,7 +472,8 @@ def _run(settings: Settings, address: str, config_path: Path, ownership_path: Pa
     for path in (data, data / "assets", data / "media"):
         path.mkdir(parents=True, exist_ok=True)
     proxy_path = config_path.with_suffix(".Caddyfile")
-    proxy_path.write_text(proxy_config(address, settings.tablet_port))
+    proxy_path.write_text(proxy_config(address, settings.tablet_port, settings.https))
+    ca_root = caddy_ca_path() if settings.https else None
     env = backend_environment(settings, address, data, wifi_name, operator_uploads)
     caddy = os.environ.get("CADDY_BIN", "caddy")
     validation = subprocess.run(
@@ -365,16 +501,31 @@ def _run(settings: Settings, address: str, config_path: Path, ownership_path: Pa
                     [caddy, "run", "--config", str(proxy_path), "--adapter", "caddyfile"],
                     env, proxy_log,
                 ))
-                wait_for(tablet, children, stopped, (backend_log, proxy_log))
-                startup_checks(tablet, operator)
+                if ca_root is not None:
+                    wait_for_ca(ca_root, children, stopped, (backend_log, proxy_log))
+                wait_for(tablet, children, stopped, (backend_log, proxy_log), ca=ca_root)
+                startup_checks(tablet, operator, ca_root)
                 save_json(config_path, asdict(settings))
+                ca_lines = ""
+                if ca_root is not None:
+                    ca_copy = data / "caddy-root.crt"
+                    shutil.copyfile(ca_root, ca_copy)
+                    ca_lines = (
+                        f"Tablet CA (public certificate): {ca_root}\n"
+                        f"  Copy for transfer: {ca_copy}\n"
+                        f"  SHA-256: {hashlib.sha256(ca_root.read_bytes()).hexdigest()}\n"
+                        "  Install and trust it on every tablet; laptop-only trust is not enough.\n"
+                    )
                 readiness = readiness_summary(operator)
                 print(f"Ready. Tablet page, redirect, registration, WebSocket, and route restrictions passed.\n"
                       f"Tablets on {settings.interface}: {tablet}/client/\n"
                       f"Controller on this computer only: {operator}/controller/app/\n"
                       f"Wi-Fi network: {wifi_name or 'unknown'}\n"
-                      f"Data and logs: {data}\nSettings: {config_path}\n"
-                      "HTTP trial: keep tablet screens awake manually. Press Ctrl+C to stop.", flush=True)
+                      f"Data and logs: {data}\n{ca_lines}Settings: {config_path}\n"
+                      + ("HTTPS: battery and wake lock are available after the tablet trusts the CA. "
+                         "Press Ctrl+C to stop." if settings.https else
+                         "HTTP trial: keep tablet screens awake manually; battery and wake lock need --https. "
+                         "Press Ctrl+C to stop."), flush=True)
                 if readiness is None:
                     print("Content readiness: unknown (the readiness endpoint is not mounted).",
                           flush=True)
@@ -417,6 +568,12 @@ def main() -> int:
     parser.add_argument("--data-dir", help="persistent database, assets, media, and logs directory")
     parser.add_argument("--backend-port", type=int)
     parser.add_argument("--tablet-port", type=int)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--https", dest="https", action="store_true",
+                      help="serve the tablet origin over HTTPS with Caddy's local CA (recommended)")
+    mode.add_argument("--http", dest="https", action="store_false",
+                      help="serve the tablet origin over plain HTTP (legacy trusted-hotspot trial)")
+    parser.set_defaults(https=None)
     parser.add_argument("--operator-uploads", action="store_true",
                         help="allow image uploads from this computer's local browser for this launch only (default: disabled)")
     default_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "tablet-wall-ai/hotspot.json"
@@ -427,7 +584,7 @@ def main() -> int:
             if shutil.which(executable) is None:
                 raise ValueError(f"Install {executable} before running make hotspot.")
         if os.environ.get("TABLET_WALL_AUTH_TOKEN"):
-            raise ValueError("This HTTP trial needs authentication unset. Use the HTTPS deployment for authenticated operation.")
+            raise ValueError("This launcher profile needs authentication unset. Use the authenticated HTTPS reference for token operation.")
         inherited_upload_mode = os.environ.get("TABLET_WALL_UPLOAD_MODE", "disabled").strip().lower()
         if inherited_upload_mode != "disabled":
             raise ValueError("This launcher does not inherit TABLET_WALL_UPLOAD_MODE. Unset it and use --operator-uploads for local image uploads.")
@@ -440,7 +597,8 @@ def main() -> int:
                 raise RuntimeError("This hotspot launcher is already running.") from None
             settings, address = read_settings(config_path, args)
             wifi_name = os.environ.get("TABLET_WALL_WIFI_NAME") or hotspot_name(settings.interface)
-            preflight(settings, address, wifi_name, args.operator_uploads)
+            ca = caddy_ca_path() if settings.https else None
+            preflight(settings, address, wifi_name, args.operator_uploads, ca)
             run(settings, address, config_path, wifi_name, args.operator_uploads)
         return 0
     except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError, http.client.HTTPException) as error:

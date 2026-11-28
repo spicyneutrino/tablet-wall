@@ -276,12 +276,17 @@ report. No row closes a physical, optical, iOS, CA, Wi-Fi, kiosk or soak gate.
 | `video_run.py` | R4 video preparation, commit, samples, Stop and controller page health | Desktop Chromium software, not optical or physical; v2, 35/35 on two consecutive runs. |
 | `video_transitions_run.py` | F1 consecutive videos, one-video loop, routine prepare during active video, recovery at zero, and the real following cut | Desktop Chromium software; v1, 51/51 on two consecutive runs. The injected `video_fault` exercises the server path, not the natural tablet detector. |
 | `group_recovery_run.py` | One hung play promise, group recovery at the live playhead, one common commit, the real following cut and remaining-duration next boundary | Desktop Chromium software; 19/19 live plus 1/1 fixture-rendered blocked copy, rerun on the merged tree. |
-| `controller_run.py` | Phase 2 console: tabbed rail, keyboard tabs and reload persistence, topbar transport proxy, dirty dots, selection opens Tablet, legacy link in System, playlist row reflow, live-region split, stable countdown, next-cut readiness order/wording, cohort line, local Apply/Cancel, pause/resume, live identity, recovery, Stop/Start, mobile compact card | Desktop Chromium software on one host clock; v3, 95/95 checks and 14/14 scenarios on two consecutive clean runs. |
 | `field_run.py` | Diagnostics admission, wake-lock roster state, rebind after origin/storage loss | Desktop Chromium software; 12/12 last recorded. No physical device, CA trust, Wi-Fi or soak. |
 | `restore_run.py` | Upload, backup while running, restore to new paths, replayed video | Desktop Chromium software; 41/41 last recorded. No Caddy ingress, TLS or real host. |
 | `recovery_run.py` | 20 offline/online trials until reconnect and repaint | One Chromium context network emulation; 20/20 last recorded. Not Wi-Fi, radio or OS behavior. |
 | `recovery_acceptance_run.py` | Live strict/online caps, terminal hold, operator Retry, Stop, timeout, multi-fault ordering and final-item recovery | Desktop Chromium software; v1, 88/88 checks and 5/5 scenarios on two consecutive runs. No fourth prepare is claimed only from the live frame capture. |
 | `reconnect_exclusions_run.py` | Session-only Start exclusions (static excluded tablets, frozen sets, all-excluded/unknown refusals) and one-attempt mid-video reconnect with coalescing and paused/final/excluded no-rejoin | Desktop Chromium software; v1, 21/21 checks and 5/5 scenarios on two consecutive runs. |
+
+The retired `controller_run.py` drove the old operator console. Use the current
+controller's [P1–P3 specs](../frontend/controller-app/e2e/parity/) and
+[video playlist spec](../frontend/controller-app/e2e/video-playlist.spec.ts)
+for the operator UI. Use the video and recovery drivers above for tablet
+playback evidence. Older reports remain readable.
 
 This table is an index, not a sum: the suites overlap in setup and must not be
 added together. `simulator/browser/report.py` is not a runner; it normalizes

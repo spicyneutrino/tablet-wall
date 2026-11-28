@@ -1,6 +1,5 @@
 import { test, expect } from '../fixtures';
 import { fileURLToPath } from 'node:url';
-import { mkdir } from 'node:fs/promises';
 import { ConfigSchema } from '../../src/api/config';
 import { fitTransform } from '../../src/domain/layout';
 
@@ -9,7 +8,6 @@ const image = fileURLToPath(new URL('../fixtures/images/two-colour.png', import.
 test.use({ serverScope: 'parity-C4' });
 test('C4 Fill and Fit, and the background colour, reach the tablets (pixel check). The crop text matches `fitTransform`', async ({ server, api, tablets, page, writes, tabletPixel, guard, axe }, info) => {
   await guard(page);
-  await mkdir('/tmp/U16-shots', { recursive: true });
   const [tablet] = await tablets(1, { viewport: { width: 800, height: 800 } });
   if (!tablet) throw new Error('Expected tablet');
   await api.placeLogical({ columns: 1, rows: 1, cellWidth: 800, cellHeight: 800, deviceIds: [tablet.id] });
@@ -37,7 +35,7 @@ test('C4 Fill and Fit, and the background colour, reach the tablets (pixel check
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
       expect((await axe(page)).violations).toEqual([]);
-      await page.screenshot({ path: `/tmp/U16-shots/fit-${fit}-${info.project.name}-${theme}.png`, fullPage: true });
+      await page.screenshot({ path: info.outputPath(`fit-${fit}-${info.project.name}-${theme}.png`), fullPage: true });
     }
     await sheet.getByRole('button', { name: 'Close Fit and crop', exact: true }).click();
     await page.getByRole('button', { name: 'Show on wall', exact: true }).click();

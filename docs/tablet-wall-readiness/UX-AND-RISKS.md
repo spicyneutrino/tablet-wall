@@ -1311,8 +1311,9 @@ Open decisions that need an owner, not a guess:
 1. **Stable installed-slot identity now, or heal snapshots on rebind?** Healing is
    smaller and closes the immediate hole; a stable slot identity is the durable fix.
 2. **Approval on by default?** Recommended off on a private hotspot, on for shared Wi-Fi.
-3. **Final origin (HTTP 8080 vs HTTPS 8443) before calibrating a fleet.** Changing origin
-   resets browser identity; decide before measurement, not after.
+3. **Final scheme, host, and port before calibrating a fleet.** The launcher keeps the
+   configured tablet port; the authenticated reference uses 8443. Changing any part of
+   the origin resets browser identity; decide before measurement, not after.
 4. **Letterbox colour** default and whether it is per scene or per wall.
 5. **Ack timeout.** 10 s is proposed; it must be longer than a slow decode on a 2 GB
    tablet and shorter than an operator's patience. Measure before fixing it.

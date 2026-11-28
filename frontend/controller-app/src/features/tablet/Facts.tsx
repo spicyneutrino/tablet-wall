@@ -4,7 +4,7 @@ import { fleetPower, powerReadiness, POWER_HELP } from '../../domain/stagePanels
 import { useWallStore } from '../../state/hooks';
 import { useShell } from '../preview/ShellContext';
 import { useShellView } from '../preview/useShellView';
-import { reportAge } from '../board/model';
+import { observedBattery, reportAge } from '../board/model';
 
 function millimetres(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -26,6 +26,7 @@ export default function Facts() {
     return powerReadiness(record ? { wake_lock: record.wake_lock ?? undefined, online: record.online,
       last_seen: record.last_seen ?? undefined } : null, { stale: !!server.rosterError, checkedAt: server.rosterCheckedAt });
   };
+  const battery = observedBattery(server.roster[tablet.id], !!server.rosterError || server.rosterUnreachable);
   const power = powerFor(tablet.id);
   const fleet = fleetPower(tablets.map(item => ({ online: server.roster[item.id]?.online === true, power: powerFor(item.id) })));
   const fleetNote = fleet && fleet.state !== 'held' ? `All online tablets report wake lock ${fleet.state}.` : null;
@@ -41,6 +42,10 @@ export default function Facts() {
       <dt className="t-muted">Last report</dt><dd>{report}</dd>
       <dt className="t-muted">Model</dt><dd>{tablet.model}</dd>
       <dt className="t-muted">Size</dt><dd>{size}</dd>
+      <dt className="t-muted">Browser battery</dt><dd data-battery>{battery?.percent === 100 && battery.charging
+        ? '100% · Full or browser default'
+        : battery ? `${battery.percent}% · ${battery.charging ? 'Charging' : 'Discharging'}`
+          : <><span>Unavailable</span><span className="sr-only">. Requires a supported browser and a secure connection.</span></>}</dd>
       <dt className="t-muted">Screen awake</dt><dd>{power.report}</dd>
     </dl>
     {fleetNote ? <div className="tablet-fleet-power">

@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Tablet Wall</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="client.css?v=7">
+    <link rel="stylesheet" href="client.css?v=8">
 </head>
 <body>
     <canvas id="surface" aria-hidden="true"></canvas>
@@ -27,6 +27,7 @@
         <span id="hud-state" class="hud-state"></span>
     </div>
     <div id="video-unavailable" role="status" aria-live="polite" data-visible="false"></div>
+    <div id="battery-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <div id="identify" role="status" aria-live="polite" aria-atomic="true" hidden>
         <span id="identify-number"></span>
         <span id="identify-label"></span>
@@ -35,7 +36,7 @@
     <button id="takeover" type="button" hidden>Take over this screen</button>
     <button id="fs-toggle" type="button" hidden aria-label="Enter full screen">Full screen</button>
     <script src="view.js?v=2"></script>
-    <script src="client.js?v=16"></script>
+    <script src="client.js?v=17"></script>
     <script src="ruler.js?v=2"></script>
 </body>
 </html>

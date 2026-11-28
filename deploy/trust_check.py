@@ -569,7 +569,7 @@ def request_probe(origin: Origin, context: ssl.SSLContext, timeout: float,
                 pass
 
 
-def tablet_routes() -> tuple[list[Probe], list[Probe]]:
+def tablet_routes(tablet_origin: str) -> tuple[list[Probe], list[Probe]]:
     """The allowlist and default-deny matrix, mirroring deploy/smoke.sh."""
     allowed = [
         Probe("client-index", "GET", "/client/", 200),
@@ -585,6 +585,7 @@ def tablet_routes() -> tuple[list[Probe], list[Probe]]:
         Probe(
             "device-websocket", "GET",
             f"/ws/device?device_id={PROBE_DEVICE}&protocol=2", 101, ws=True,
+            headers=(("Origin", tablet_origin),),
         ),
     ]
     denied = [
@@ -797,7 +798,7 @@ def run_vantage(
             )
         return
 
-    allowed, denied = tablet_routes()
+    allowed, denied = tablet_routes(origin.normalized)
     for probe in allowed:
         result = request_probe(origin, context, timeout, probe)
         passed = result.status == probe.expected

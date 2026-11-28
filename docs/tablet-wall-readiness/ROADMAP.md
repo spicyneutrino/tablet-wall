@@ -317,7 +317,7 @@ packages named.
 
 | Step | Today | Target | Owning package |
 | --- | --- | --- | --- |
-| **1. Start** | `make hotspot` in a terminal; address printed; no QR, no readiness block. | Supported profile starts (or documented boot unit), console shows tablet origin, Wi-Fi name, readiness, data paths, backup age, and the active layout/scene. | TWR-13 (with TWR-03 read model) |
+| **1. Start** | `make hotspot ARGS='--https'` in a terminal; address and public CA printed; the saved scheme is reused. | Supported profile starts (or documented boot unit), console shows tablet origin, Wi-Fi name, readiness, data paths, backup age, and the active layout/scene. | TWR-13 (with TWR-03 read model) |
 | **2. Join** | Type the URL; device appears as `#N`; registration is open; model may be auto-applied. | Scan a QR or copy the exact URL. Tablet shows a large number and join state. Console offers “New tablet #N — confirm model or measure”. | TWR-13 (QR), TWR-11 (model confirmation), TWR-08 (label) |
 | **3. Identify and name** | Logical calibration scene or a local HUD only. | Identify draws a bounded large number/name over the current image and returns to it. A durable human label is stored; `#N` remains a lease/diagnostic. | TWR-08 |
 | **4. Arrange** | Six overlapping verbs; UUID order; 3×2 gap 20 default; sequential writes. | Choose 2×2 or 1×4 (rows × columns), number order, edge-to-edge bodies, explicit orientation, preview, one Apply, one revision. Offline reservations stay visible and intentional. | TWR-10 |
@@ -580,13 +580,16 @@ image wall `[D]`.
 
 | Profile | Shape | Capabilities | Prohibitions |
 | --- | --- | --- | --- |
-| **A. Supervised hotspot (HTTP)** | `make hotspot`; tablet ingress on the hotspot; operator on loopback | Open registration, register, socket, client files, assets; uploads off; diagnostics operator-only; start-up ingress denial checks | No wake lock (insecure context); no uploads; no phone controller over the hotspot; not safe on shared/venue Wi-Fi; do not call it authenticated |
-| **B. HTTPS / kiosk reference** | Two-origin Caddy with operator auth and CA trust | Auth, secure context, possible wake lock on capable browsers `[H]` | Origin change resets identities; needs trust installation and rebind planning; not validated on the installed tablets yet |
+| **A. Supervised hotspot (HTTPS recommended)** | `make hotspot ARGS='--https'`; tablet ingress on the hotspot; operator on loopback HTTP | Encrypted tablet origin and secure context after CA trust; possible battery and wake lock on capable browsers `[H]`; open registration, register, socket, client files, assets; uploads off unless opted in; diagnostics operator-only; start-up ingress denial checks | No app authentication; CA trust is a human step; origin change resets identities; no phone controller over the hotspot; not safe on shared/venue Wi-Fi; do not call it authenticated |
+| **A2. Supervised hotspot (HTTP fallback)** | `make hotspot ARGS='--http'`; same shape | Same open registration and ingress checks; no certificate to install | No wake lock or battery (insecure context); no uploads unless opted in; not safe on shared/venue Wi-Fi |
+| **B. Authenticated HTTPS reference** | Two-origin Caddy with operator auth and CA trust | Auth, secure context, possible wake lock on capable browsers `[H]` | Origin change resets identities; needs trust installation and rebind planning; not validated on the installed tablets yet |
 | **C. Untrusted / shared LAN** | Not supported by profile A | Requires TWR-15 (approved join + per-device credentials + revocation) and rate limits | Must not be run on an untrusted network before TWR-15 |
 
-`[D]` The demo uses **A** only. The HTTPS migration is chosen deliberately, not
-as an incidental step, because changing origin wipes browser identity and
-(saved layouts are keyed by it).
+`[D]` The demo uses **A**. Moving an existing installation from the HTTP
+fallback to the HTTPS launcher is chosen deliberately, not as an incidental
+step, because changing origin wipes browser identity and saved-layout keys.
+The launcher saves the chosen scheme; `--https` and `--http` change it
+explicitly.
 
 ### 7.2 What is and is not authentication
 

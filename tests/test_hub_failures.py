@@ -1,6 +1,7 @@
 """Delivery failures must remove only the connection that actually failed."""
 
 import asyncio
+import time
 from collections.abc import Callable
 
 import pytest
@@ -80,6 +81,49 @@ def test_device_send_failure_reports_offline_but_keeps_registration():
     assert controller.frames == [{
         "type": "device_offline", "device_id": DEVICE, "last_seen": LAST_SEEN,
     }]
+
+
+def test_replacement_during_close_keeps_the_controller_online():
+    replacement = Socket()
+    failed = Socket(fail_send=True, on_close=lambda: hub.device_sockets.update({DEVICE: replacement}))
+    controller = Socket()
+    record = {"protocol": 2, "last_seen": LAST_SEEN,
+              "battery": {"percent": 42, "charging": False},
+              "battery_expires_mono": float("inf")}
+    hub.devices[DEVICE] = record
+    hub.device_sockets[DEVICE] = failed
+    hub.controller_sockets.add(controller)
+
+    asyncio.run(hub._send_wall_to_device(DEVICE, failed, record))
+
+    assert hub.device_sockets[DEVICE] is replacement
+    assert record["battery"] == {"percent": 42, "charging": False}
+    assert controller.frames == []
+
+
+def test_replacement_during_offline_broadcast_relays_online():
+    replacement = Socket()
+    installed = False
+
+    def install():
+        nonlocal installed
+        if installed:
+            return
+        installed = True
+        hub.device_sockets[DEVICE] = replacement
+
+    controller = Socket(on_send=install)
+    hub.devices[DEVICE] = {"device_id": DEVICE, "last_seen": LAST_SEEN,
+                           "last_seen_mono": time.monotonic()}
+    hub.controller_sockets.add(controller)
+
+    asyncio.run(hub._broadcast_offline(DEVICE, LAST_SEEN))
+
+    assert [frame["type"] for frame in controller.frames] == [
+        "device_offline", "device_online",
+    ]
+    assert controller.frames[-1]["device"]["online"] is True
+    assert hub.device_sockets[DEVICE] is replacement
 
 
 def test_old_send_failure_cannot_disconnect_a_replacement():

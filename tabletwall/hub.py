@@ -6,6 +6,7 @@ socket registries); nothing depends on this module except ``main``.
 
 import asyncio
 import contextlib
+import time
 from typing import Any
 
 import anyio
@@ -23,6 +24,9 @@ from tabletwall.protocol import (
 from tabletwall.state import (
     _render_frame,
     _device_record,
+    _clear_battery,
+    _expire_battery,
+    battery_status,
     measurement_for,
     identify_commands,
     _seconds_since_last_seen,
@@ -79,11 +83,23 @@ async def _broadcast_offline(device_id: str, last_seen: str) -> None:
 
     The device task may be unwinding from a cancellation (the test client
     cancels a socket task when its session closes), so the send is shielded:
-    controllers must still learn about the disconnect.
+    controllers must still learn about the disconnect. A device that already
+    reconnected owns a fresh socket: a stale offline frame would mark it
+    offline and erase the controller's fresh battery, so nothing is sent.
     """
+    if device_id in device_sockets:
+        return
+    _clear_battery(device_id)
     frame = {"type": "device_offline", "device_id": device_id, "last_seen": last_seen}
     with anyio.CancelScope(shield=True):
         await _broadcast(frame)
+        # A replacement may claim the slot while the offline frame is being
+        # delivered. Its online state must be the last frame a controller
+        # sees, not an offline frame that arrived after the reconnect.
+        if device_id in device_sockets:
+            await _broadcast({
+                "type": "device_online", "device": _device_record(device_id),
+            })
 
 
 def _measurement_for(device_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
@@ -223,6 +239,23 @@ async def _sweep_once() -> None:
             # deleted while we were closing the dead socket: somebody else has
             # already reported the change in those cases.
             await _broadcast_offline(device_id, record["last_seen"])
+
+    # Battery freshness is independent of presence: a tablet can keep
+    # heartbeating (and stay online) while its last battery report ages out.
+    # Rebroadcast only the transition, once, so connected controllers clear
+    # the reading instead of keeping a value the server no longer trusts.
+    now = time.monotonic()
+    for device_id in list(device_sockets):
+        if _expire_battery(device_id, now=now):
+            await _broadcast({
+                "type": "device_updated", "device": _device_record(device_id),
+            })
+            # A fresh report may arrive while the expiry frame is delivered.
+            # Make the fresh value the last frame a controller sees.
+            if battery_status(device_id) is not None:
+                await _broadcast({
+                    "type": "device_updated", "device": _device_record(device_id),
+                })
 
 
 async def _sweep_loop() -> None:

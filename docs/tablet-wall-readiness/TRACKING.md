@@ -5,9 +5,10 @@ track delivery; this table links the two. An issue remains open until its
 acceptance checks have evidence. A passing software test does not close a
 real-tablet acceptance requirement.
 
-[PR #21](https://github.com/spicyneutrino/tablet-wall-ai/pull/21) carries
-the implementation. Software acceptance passed; hardware acceptance remains open.
-The branch has not been merged to main.
+[PR #21](https://github.com/spicyneutrino/tablet-wall-ai/pull/21) merged
+the readiness implementation. [PR #33](https://github.com/spicyneutrino/tablet-wall-ai/pull/33)
+merged the current operator workspace at `/controller/app/`. Software
+acceptance passed. Real-tablet acceptance remains open.
 
 | Issue | Work |
 | --- | --- |
@@ -37,6 +38,74 @@ database, asset library, hotspot, and firewall are outside this implementation r
 
 See [DECISIONS.tsv](DECISIONS.tsv) for integration decisions, and
 [QA-BASELINE.md](QA-BASELINE.md) for the initial rendered-app evidence.
+
+## Preflight for the supervised tablet trial
+
+On 2026-11-27, the working tree based on `87843d6` passed 1,874 Python tests,
+303 controller unit tests, 279 Chromium end-to-end tests, and 91 WebKit
+end-to-end tests. WebKit skipped touch injection and Chromium screenshot
+comparisons. The extended browser runner passed 131 checks, the eight-client
+120-second soak passed 22 checks, and the simulated tablet repainted in all
+20 outage trials. Backup and restore replay passed 41 checks.
+
+The controller build reproduced byte for byte. The tested entry bundle was
+`index-BGF5WpMB.js` with SHA-256
+`0af475a89ef068f53c97b811a047ce3f5103a6e3ae226d43a11b947196259c31`.
+The tested working tree included uncommitted changes. Record the exact build
+and checkout used for the trial in the
+[trial record](TWR-17-TRIAL-RECORD.template.json).
+
+The software results support a supervised trial on a restored copy.
+[The real-tablet checklist](HARDWARE-ACCEPTANCE.md) begins with the previously
+blank iPad. The simulated outage and soak results leave the physical criteria
+open.
+
+### Battery, recovery and origin-fence update
+
+The uncommitted working tree based on `87843d6` then added runtime-only battery
+telemetry, a session-scoped restore-previous-content action, and the optional
+`TABLET_WALL_TABLET_ORIGIN` device-socket fence. On 2026-11-27 this tree passed
+1,929 Python tests, 318 controller unit tests, and 282 Chromium end-to-end
+tests across the phone, tablet and desktop projects. Ruff, mypy, ESLint and
+`tsc` pass. The battery e2e was rerun after the final server and client fixes.
+The controller build reproduced byte for byte: entry bundle
+`index-ChEzrvG1.js` (SHA-256
+`cb76bd3259fc683c6c4e5bef0d9157e86c2002288b3f114df2633508c3d63e50`) and
+stylesheet `style-DZIJI9A6.css` (SHA-256
+`2ca76d26e82e4f4aed9ab04aefea506672ab78bea2c6c525eee8495a82f2b651`).
+
+Battery telemetry is advisory and is not a TWR-17 gate. The plain-HTTP hotspot
+trial and iPad Safari are expected to show no observation; record that rather
+than inventing a value. WebKit end-to-end checks were not rerun for this
+update; the last WebKit result remains the 91-test preflight above.
+
+### HTTPS ingress and recovery update
+
+The same uncommitted tree then added the trusted-hotspot `--https` profile,
+previous-content reload persistence, and header problem ranking. On
+2026-11-27 it passed 1,937 Python tests, 320 controller unit tests, and 282
+Chromium end-to-end tests across the phone, tablet and desktop projects. Ruff,
+mypy (47 files), ESLint and `tsc` pass. The controller build reproduced byte
+for byte: entry bundle `index-DI05wEK4.js` (SHA-256
+`a7c1e0930a1579801ddb80dd71a8c464c49daf6534a85e88326c57a631d79df0`) and
+stylesheet `style-DZIJI9A6.css` (SHA-256
+`2ca76d26e82e4f4aed9ab04aefea506672ab78bea2c6c525eee8495a82f2b651`).
+
+The `--https` mode is a single tablet-only Caddy site with Caddy's local CA;
+the operator stays on loopback HTTP. Startup verifies the chain and IP SAN,
+every same-origin client asset parsed from `index.html`, the redirect,
+registration, operator-route denial and the WebSocket upgrade, and rejects a
+plaintext client response on the TLS port. The launcher copies only the public
+CA to `<data-dir>/caddy-root.crt` and prints its fingerprint. The real-Caddy
+launcher test covers first-run CA creation, strict verification, the copied
+certificate and firewall recovery. `--http` remains the legacy fallback, and
+the separate authenticated two-origin reference is unchanged.
+
+WebKit could not launch in this Bluefin environment: Playwright WebKit 2227
+requires `libvpx.so.9`, while the host provides `libvpx.so.12`. No new WebKit
+result is claimed; the 91-test preflight above remains the last WebKit
+evidence. Battery and wake lock remain advisory browser capabilities and
+physical-device observations, not software acceptance claims.
 
 ## Final software acceptance
 

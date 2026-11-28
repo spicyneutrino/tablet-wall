@@ -1,20 +1,18 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { WebSocketRoute } from '@playwright/test';
 import type { Tablet } from './fixtures';
 import { ConfigSchema } from '../src/api/config';
-import { test, expect } from './fixtures';
+import { test, expect, isOfflineNetworkDiagnostic } from './fixtures';
 import { fleet as fleetDevices } from './fixtures/fleet';
 
 const image = fileURLToPath(new URL('./fixtures/images/EXLENT_Cohort_3_Flyer_Temp.png', import.meta.url));
 const themes = ['light', 'dark'] as const;
-const evidence = '/tmp/u15-finish';
 
 test.use({ serverScope: 'shell' });
 
-test('Direction C shell keeps its preview through all operator and connection states', async ({ browser, server, api, tablets, guard, writes, axe, stageBox }, info) => {
+test('Direction C shell keeps its preview through all operator and connection states', async ({ browser, browserName, server, api, tablets, guard, writes, axe, stageBox }, info) => {
   test.setTimeout(300_000);
   const viewport = info.project.use.viewport;
   if (!viewport) throw new Error('Shell coverage requires an explicit viewport.');
@@ -31,7 +29,6 @@ test('Direction C shell keeps its preview through all operator and connection st
   page.on('requestfailed', request => failed.push(`${request.method()} ${request.url()} ${request.failure()?.errorText}`));
   page.on('response', response => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
   const measurements: Record<string, Awaited<ReturnType<typeof stageBox>>> = {};
-  await mkdir(evidence, { recursive: true });
   const baselines = new Map<number, Awaited<ReturnType<typeof stageBox>>>();
   async function setTheme(target: Page, theme: typeof themes[number]) {
     const toggle = target.getByRole('button', { name: /^Theme:/ });
@@ -108,12 +105,14 @@ test('Direction C shell keeps its preview through all operator and connection st
     }
     measurements[`${state}-${width}-${theme}`] = box;
     expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${state} horizontal overflow`).toBe(true);
-    await target.screenshot({ path: join(evidence, `${state}-${width}-${theme}.png`), animations: 'disabled' });
+    await target.screenshot({ path: info.outputPath(`${state}-${width}-${theme}.png`), animations: 'disabled' });
     const results = await audit(target, state, theme);
-    await expect(target).toHaveScreenshot(`${state}-${theme}${width === 1366 ? '-laptop' : ''}.png`, {
-      mask: state === 'firstrun' ? [target.locator('.join-address'), target.locator('.join-code img')]
-        : state === 'unreachable' ? [target.locator('[data-report-time]')] : [],
-    });
+    if (browserName === 'chromium') {
+      await expect(target).toHaveScreenshot(`${state}-${theme}${width === 1366 ? '-laptop' : ''}.png`, {
+        mask: [...(state === 'firstrun' ? [target.locator('.join-address'), target.locator('.join-code img')]
+          : state === 'unreachable' ? [target.locator('[data-report-time]')] : []), target.locator('[data-battery]')],
+      });
+    }
     if (width === 390) {
       await target.evaluate(() => {
         for (const element of document.querySelectorAll('*')) {
@@ -134,7 +133,7 @@ test('Direction C shell keeps its preview through all operator and connection st
         }
       });
     }
-    console.log(`${state} ${width} ${theme}: preview ${box.width}x${box.height} at (${box.x},${box.y}); axe ${results.violations.length}; ${join(evidence, `${state}-${width}-${theme}.png`)}`);
+    console.log(`${state} ${width} ${theme}: preview ${box.width}x${box.height} at (${box.x},${box.y}); axe ${results.violations.length}; ${info.outputPath(`${state}-${width}-${theme}.png`)}`);
   }
   async function capture(target: Page, state: string, theme: typeof themes[number]) {
     await captureViewport(target, state, theme);
@@ -249,7 +248,12 @@ test('Direction C shell keeps its preview through all operator and connection st
         console.error(`CSP ${event.violatedDirective} ${event.blockedURI}`);
       }));
       offlinePage.on('pageerror', error => runtimeErrors.push(error.message));
-      offlinePage.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+      offlinePage.on('console', message => {
+        if (message.type() !== 'error') return;
+        const text = message.text();
+        if (disconnected && isOfflineNetworkDiagnostic(text, browserName)) return;
+        consoleErrors.push(text);
+      });
       await offlinePage.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
       await expect(offlinePage.locator('#tablet-health .row')).toHaveCount(4);
       disconnected = true;
@@ -266,24 +270,22 @@ test('Direction C shell keeps its preview through all operator and connection st
       const reportInstants = await reportTimes.evaluateAll(times => times.map(time => time.getAttribute('datetime')));
       expect(new Set(reportInstants).size).toBe(1);
       expect(Number.isNaN(Date.parse(reportInstants[0] ?? ''))).toBe(false);
-      expect(runtimeErrors).toEqual([]);
-      expect(consoleErrors.every(error => /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|WebSocket.*(closed|failed)|net::ERR_FAILED/.test(error)), JSON.stringify(consoleErrors)).toBe(true);
-      console.log(`Unreachable transport: ${consoleErrors.length} expected network diagnostics, 0 page errors.`);
       await offlinePage.getByRole('button', { name: 'Try now', exact: true }).click();
       await expect(offlinePage.getByText(/Status could not be reconciled/)).toBeVisible();
       expect(runtimeErrors).toEqual([]);
+      expect(consoleErrors).toEqual([]);
     } finally { await offlineContext.close(); }
     expect(mutations).toEqual([]);
     expect(failed).toEqual([]);
     expect(warnings).toEqual([]);
-    await writeFile(join(evidence, `preview-boxes-${width}.json`), JSON.stringify(measurements, null, 2));
+    await writeFile(info.outputPath(`preview-boxes-${width}.json`), JSON.stringify(measurements, null, 2));
     console.log(`PASS ${width}: stage drift ≤0.02px; phone pinning; both themes; keyboard tabs; live disclosure; modal focus; theme persistence; no controller writes or failed normal requests.`);
     ConfigSchema.parse(await api.config());
     if (width === 1440) {
       await page.setViewportSize({ width: 1366, height: 768 });
       const box = await stageBox(page);
       const ratio = box.width * box.height / (1366 * 768);
-      await writeFile(join(evidence, 'preview-1366.json'), JSON.stringify({ ...box, viewportAreaRatio: ratio }, null, 2));
+      await writeFile(info.outputPath('preview-1366.json'), JSON.stringify({ ...box, viewportAreaRatio: ratio }, null, 2));
       expect(ratio).toBeGreaterThanOrEqual(0.45);
       console.log(`1366x768: preview ${box.width}x${box.height}, ${(100 * ratio).toFixed(2)}% of the viewport; 45% area gate passed in every state and theme.`);
     }

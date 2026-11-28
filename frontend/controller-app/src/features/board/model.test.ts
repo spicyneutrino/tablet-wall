@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { ConfigSchema } from '../../api/config';
 import { A, B, configFixture, deviceFixture, renderFixture } from '../../session/testFixtures';
 import { createWallStore } from '../../state/store';
-import { boardView, reportAge } from './model';
+import { batteryAlert, boardView, observedBattery, primaryProblem, reportAge } from './model';
 
 function wall() {
   const token = { generation: 'session', revision: 1, connection_id: 'c', render_seq: 1, mapping_revision: 'm', asset: null };
@@ -60,4 +60,37 @@ it('ages last-seen reports, tolerates clock skew, and says when no report exists
   expect(reportAge(seen, now + 86_400_000).label).toBe('1 d');
   expect(reportAge(null, now).label).toBe('No report');
   expect(reportAge('invalid', now).label).toBe('No report');
+});
+
+
+it('raises a showing tablet with a low battery to operator attention', () => {
+  const server = wall();
+  server.roster[A] = { ...server.roster[A]!, battery: { percent: 9, charging: false } };
+  expect(boardView(server, 0).tablets[0]).toMatchObject({
+    word: 'Showing', tone: 'err', attention: true, battery: 'Critical battery · 9%' });
+  expect(boardView(server, 0).summary).toBe('1 of 1 showing');
+
+  server.roster[A] = { ...server.roster[A]!, battery: { percent: 19, charging: false } };
+  expect(boardView(server, 0).tablets[0]).toMatchObject({ tone: 'warn', attention: true });
+});
+
+it('ranks a paint failure over a battery warning and a battery warning over setup noise', () => {
+  const tablet = (status: string, battery: string | null = null, attention = true) => ({ status, battery, attention });
+  expect(primaryProblem([tablet('displayed', 'Critical battery · 9%'), tablet('failed')])?.status).toBe('failed');
+  expect(primaryProblem([tablet('displayed', 'Low battery · 19%'), tablet('unplaced')])?.battery).toBe('Low battery · 19%');
+  expect(primaryProblem([tablet('unplaced'), tablet('offline')])?.status).toBe('offline');
+  expect(primaryProblem([tablet('displayed', null, false)])).toBeNull();
+});
+
+it('reports low discharging batteries without treating unavailable readings as alerts', () => {
+  const device = deviceFixture(A);
+  for (const [percent, expected] of [[20, null], [19, 'Low battery · 19%'], [10, 'Low battery · 10%'], [9, 'Critical battery · 9%'], [0, 'Critical battery · 0%']] as const) {
+    expect(batteryAlert({ ...device, battery: { percent, charging: false } }, false)).toBe(expected);
+  }
+  const low = { ...device, online: true, battery: { percent: 5, charging: false } };
+  expect(batteryAlert({ ...low, battery: { percent: 5, charging: true } }, false)).toBeNull();
+  expect(batteryAlert({ ...low, online: false }, false)).toBeNull();
+  expect(batteryAlert(low, true)).toBeNull();
+  expect(observedBattery(undefined, false)).toBeNull();
+  expect(observedBattery({ ...low, battery: null }, false)).toBeNull();
 });

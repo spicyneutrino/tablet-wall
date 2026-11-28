@@ -1070,14 +1070,28 @@ The [authentication guide](../AUTH.md) describes admission and cookie rules.
 The deployment reference adds route restrictions at a reverse proxy and binds
 the backend to loopback. Its operator listener strips cookies and authorization
 headers, so combining that reference with app authentication still needs
-validation. The trusted HTTP hotspot trial refuses app authentication and
-requires a separate deployment for authenticated HTTPS.
+validation. The trusted-hotspot launcher refuses app authentication; it
+provides a tablet-only HTTPS profile for a secure context and a plain-HTTP
+fallback, while authenticated operation remains the separate reference below.
+
+### The launcher's HTTPS profile
+
+`make hotspot ARGS='--https'` starts one backend on loopback and one tablet
+listener with Caddy's local CA. The tablet page is a secure context, so the
+Battery Status API, Screen Wake Lock and secure clipboard can work after the
+tablet trusts the public CA. The operator remains on loopback HTTP and is not
+exposed to the hotspot. The launcher prints the CA path, fingerprint and a
+copy at `<data-dir>/caddy-root.crt`; installing and trusting that certificate
+is a per-tablet human step. The saved scheme is reused; `--http` selects the
+plain-HTTP trial, which cannot provide battery or wake lock. Changing scheme,
+host or port creates a new origin and resets tablet identity and placement.
 
 ![The reverse proxy is the authentication boundary. Tablets get a narrow allowlist on one origin. The operator gets Basic auth on a second origin. The backend stays loopback-only.](figures/trust.svg)
 
-### Two origins, two jobs
+### Two origins, two jobs (authenticated reference)
 
-`deploy/hotspot.Caddyfile` defines a reference deployment with two listeners:
+`deploy/hotspot.Caddyfile` defines the separate authenticated reference with
+two listeners:
 
 | Origin | Who | What it allows |
 | --- | --- | --- |
@@ -1147,7 +1161,14 @@ The app serves the client, the controller app, and the compatibility editor
 from static mounts. Uploads are disabled unless you configure a mode. This is a
 development and single-laptop mode, not a trusted LAN deployment.
 
-The two-origin mode uses the hotspot wrapper:
+The normal trusted-hotspot launcher is:
+
+```bash
+make hotspot ARGS='--https'
+```
+
+It serves one tablet HTTPS origin and keeps the operator on loopback HTTP.
+The authenticated two-origin reference uses the hotspot wrapper:
 
 ```bash
 export WALL_HOTSPOT_IP=192.168.4.1
@@ -1305,7 +1326,7 @@ drives the real UI and records a report:
 
 | Runner | Current evidence |
 | --- | --- |
-| `controller_run.py` | 95/95 checks, 14/14 scenarios, twice on a clean worktree |
+| Retired `controller_run.py` | Historical old-console result of 95/95 checks. The current controller uses Playwright. |
 | `video_transitions_run.py` | 51/51 checks |
 | `group_recovery_run.py` | 19/19 checks |
 | `recovery_acceptance_run.py` | 88/88 checks, 5/5 scenarios |
@@ -1344,7 +1365,7 @@ operator result with real equipment can.
 uv sync
 make test                    # pytest + client image tests
 make sim                     # 18 virtual tablets, TestClient
-uv run python -m simulator.browser.controller_run --artifacts /tmp/controller
+make app-e2e                 # controller browser tests
 uv run python -m simulator.browser.video_transitions_run --artifacts /tmp/transitions
 uv run python deploy/drill.py
 ```
@@ -1359,7 +1380,7 @@ acceptable evidence.
 > with an implied physical claim.
 
 **Trace it.** Read one runner, then its report. Start with
-`simulator/browser/controller_run.py`, then `simulator/browser/report.py`,
+`simulator/browser/video_transitions_run.py`, then `simulator/browser/report.py`,
 `tools/validation/evidence.py`, and `docs/validation/HARDWARE-VALIDATION.md`.
 
 ## Roadmap, vocabulary, and traces

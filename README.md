@@ -57,17 +57,25 @@ On Linux with NetworkManager, firewalld, and Caddy installed, enable the
 laptop's Wi-Fi hotspot, connect the tablets to it, then run:
 
 ```bash
-make hotspot
+make hotspot ARGS='--https'
 ```
 
 Stop any earlier `make dev` or `make run` process first. The launcher refuses
-occupied ports rather than replacing another server.
+occupied ports rather than replacing another server. The first HTTPS launch
+prints the tablet URL, Caddy's public root certificate, its SHA-256
+fingerprint, and a copy at `<data-dir>/caddy-root.crt`. Install and fully trust
+that certificate on every tablet **before** opening the URL; a certificate
+warning means trust is not complete. The launcher saves the scheme, so later
+launches can use plain `make hotspot`; `--http` selects the legacy plain-HTTP
+trial when CA trust is not possible.
 
 After its startup checks pass, open the printed **Tablets** URL on each
 tablet. For a hotspot at `10.42.0.1`, it is
-`http://10.42.0.1:8080/client/`. Use the URL printed for your current hotspot;
-its address can change. Both `/client` and `/client/` work. A tablet must never
-use `127.0.0.1` or `localhost` to reach the laptop.
+`https://10.42.0.1:8080/client/` (or the `http://` URL when `--http` was
+chosen). Use the URL printed for your current hotspot; its address can change.
+Both `/client` and `/client/` work. A tablet must never use `127.0.0.1` or
+`localhost` to reach the laptop. Changing scheme, host, or port creates a new
+origin and makes every tablet register as a new, unplaced device.
 
 The wall workspace is at `http://127.0.0.1:8000/controller/app/` on the laptop.
 The old console addresses redirect there. **Server** in the header opens a sheet
@@ -80,13 +88,16 @@ The launcher saves settings in `~/.config/tablet-wall-ai/hotspot.json` and
 wall data in `~/.local/share/tablet-wall-ai/`, respecting the corresponding
 XDG directories. Next time, run `make hotspot` again. This does not load or
 overwrite a database in the checkout. See [hotspot options and existing
-data](deploy/README.md#start-the-http-hotspot-trial) to choose another directory.
+data](deploy/README.md#start-the-hotspot-trial) to choose another directory.
 
-This is an HTTP trial for a trusted hotspot. Keep tablet screens awake
-manually; automatic wake-lock requires HTTPS. Only tablet routes are exposed
-on the hotspot. Press Ctrl+C to stop both servers and remove the firewall
-opening if the launcher added it. For TLS and certificate trust, use the
-[HTTPS reference](deploy/README.md#use-the-https-reference).
+This is a trusted-hotspot deployment. HTTPS makes the tablet page a secure
+context, so battery telemetry and the screen wake lock can work after CA
+trust; iPad Safari still exposes no Battery Status API. The plain-HTTP
+profile cannot provide either. Only tablet routes are exposed on the hotspot;
+the controller stays on loopback. Press Ctrl+C to stop both servers and remove
+the firewall opening if the launcher added it. See
+[hotspot options and certificate trust](deploy/README.md#tablet-certificate-https-profile)
+and the separate [authenticated HTTPS reference](deploy/README.md#use-the-authenticated-two-origin-https-reference).
 
 ## Project layout
 
@@ -184,7 +195,7 @@ physical tablet validation.
 
 ### Curating still images
 
-For the trusted hotspot launch, use `make hotspot ARGS='--operator-uploads'`
+For the trusted hotspot launch, use `make hotspot ARGS='--https --operator-uploads'`
 to enable image addition from this computer for that launch only. In **Images**,
 open **All images** for the **Library** and choose a PNG or JPEG under
 **Upload images**, or select the **Upload…** thumbnail. Uploading selects a
@@ -349,7 +360,7 @@ A gate changes only with the operator's signed physical evidence.
   a seam mismatch. A measured plan checks pinned calibration against the live
   viewport, orientation, zoom and launch mode; a mismatch blocks the plan with
   a recovery reason. Physical alignment still needs a recorded device trial.
-- **Authentication is opt-in.** Set `TABLET_WALL_AUTH_TOKEN` to a random secret of at least 32 bytes to protect all HTTP and WebSocket routes. Browsers sign in at `/auth/login`; API clients use a Bearer token. Unset or empty preserves open local operation. See [authentication setup](docs/AUTH.md). The operator-Origin guard and proxy isolation remain separate checks. Use TLS on shared networks.
+- **Authentication is opt-in.** Set `TABLET_WALL_AUTH_TOKEN` to a random secret of at least 32 bytes to protect all HTTP and WebSocket routes. Browsers sign in at `/auth/login`; API clients use a Bearer token. Unset or empty preserves open local operation. See [authentication setup](docs/AUTH.md). The operator-Origin guard, the optional `TABLET_WALL_TABLET_ORIGIN` device-socket fence, and proxy isolation remain separate checks. Use TLS on shared networks.
 - **A device must register before it can open a socket.** A socket for an
   unregistered id is closed with `4404` rather than registering on the fly, so
   registration stays the single source of device metadata.
@@ -475,8 +486,9 @@ make app-e2e
 The specs live in `frontend/controller-app/e2e`. Their recorded scope and the
 earlier matrix are in the
 [frontend verification record](docs/frontend-redesign/VERIFICATION.md#reproduce-safely).
-The readiness driver remains a focused check. The older `controller_run` covers
-experimental playback; it is not the image-wall acceptance gate. See the
+The readiness driver remains a focused image-wall check. For experimental
+playback, use the controller's P1–P3 and video playlist specs and the simulated
+tablet playback drivers. See the
 [browser runner guide](simulator/README.md#current-image-wall-acceptance).
 
 For repeatable viewport and reconnect checks, run `uv run --group browser python -m simulator.browser.audit_round --round 6 --artifacts /tmp/new-viewport-audit`. The browser runners always use temporary database, media, and asset paths. For any manual app launch, set those paths to a disposable scratch copy before startup; startup creates directories, writes SQLite, and cleans staging.

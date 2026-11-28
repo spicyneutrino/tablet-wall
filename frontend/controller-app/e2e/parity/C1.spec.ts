@@ -1,6 +1,5 @@
 import { test, expect } from '../fixtures';
 import { fileURLToPath } from 'node:url';
-import { mkdir } from 'node:fs/promises';
 
 const image = fileURLToPath(new URL('../fixtures/images/two-colour.png', import.meta.url));
 
@@ -25,14 +24,13 @@ test('C1 Selecting an image changes Preview only: 0 writes, On wall unchanged', 
   expect(await live.locator('svg[aria-label="Wall preview"]').innerHTML()).toBe(beforeLive);
   expect((await api.config()).etag).toBe(before.etag);
   expect(recorded).toEqual([]);
-  await mkdir('/tmp/U16-shots', { recursive: true });
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => {
       localStorage.setItem('tablet-wall-theme', theme);
       document.documentElement.dataset.theme = theme;
     }, theme);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `/tmp/U16-shots/draft-${info.project.name}-${theme}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`draft-${info.project.name}-${theme}.png`), fullPage: true });
     expect((await axe(page)).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -44,7 +42,7 @@ test('C1 Selecting an image changes Preview only: 0 writes, On wall unchanged', 
   await expect(library.getByRole('button', { name: 'two-colour.png', exact: true })).toBeVisible();
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-    await page.screenshot({ path: `/tmp/U16-shots/library-${info.project.name}-${theme}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`library-${info.project.name}-${theme}.png`), fullPage: true });
   }
   expect((await axe(page)).violations).toEqual([]);
   await library.getByRole('button', { name: 'two-colour.png', exact: true }).click();

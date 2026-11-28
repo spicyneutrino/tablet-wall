@@ -1,4 +1,3 @@
-import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '../fixtures';
 import { DeviceIdSchema } from '../../src/api/devices';
@@ -7,7 +6,7 @@ import { CalibrationResponseSchema, DisplayResponseSchema } from '../../src/api/
 import { imageColors } from '../fixtures/fleet';
 
 test.use({ serverScope: 'parity-M1' });
-test("M1 Saving a profile appends a revision. The active layout's `profile_revision` pins do not change", async ({ server, api, tablets, page, writes, guard, axe, tabletPixel }, info) => {
+test("M1 Saving a profile appends a revision. The active layout's `profile_revision` pins do not change", async ({ browserName, server, api, tablets, page, writes, guard, axe, tabletPixel }, info) => {
   test.setTimeout(180_000);
   await guard(page);
   const [tablet] = await tablets(1);
@@ -47,7 +46,6 @@ test("M1 Saving a profile appends a revision. The active layout's `profile_revis
     await expect(page.getByText('two-colour.png, Fit. Measuring blanks only Tablet 1’s preview.', { exact: true })).toBeVisible();
   }
   await page.getByLabel('Which model is it?').selectOption('manual');
-  await mkdir('/tmp/u26-shots/3170a157', { recursive: true });
   async function capture(step: string) {
     for (const theme of ['light', 'dark'] as const) {
       const toggle = page.getByRole('button', { name: /^Theme:/ });
@@ -61,10 +59,10 @@ test("M1 Saving a profile appends a revision. The active layout's `profile_revis
         const footer = await page.locator('.measure-footer').boundingBox();
         expect(footer && footer.y + footer.height).toBeLessThanOrEqual(900);
       }
-      const path = `/tmp/u26-shots/3170a157/${step}-${info.project.use.viewport?.width}-${theme}.png`;
+      const path = info.outputPath(`${step}-${info.project.use.viewport?.width}-${theme}.png`);
       await page.screenshot({ path, animations: 'disabled', fullPage: true });
       expect((await axe(page)).violations, `${step}/${theme} axe`).toEqual([]);
-      await expect(page).toHaveScreenshot(`${step}-${theme}.png`);
+      if (browserName === 'chromium') await expect(page).toHaveScreenshot(`${step}-${theme}.png`);
       console.log(`${step} ${info.project.use.viewport?.width} ${theme}: axe 0; ${path}`);
     }
   }
@@ -111,6 +109,6 @@ test("M1 Saving a profile appends a revision. The active layout's `profile_revis
   await api.placePhysical({ bounds: saved.layout.bounds, slots: { [id]: { ...slot,
     profile_revision: latest.revision, calibration_revision: latestCalibration.revision } } });
   await expect.poll(async () => { const pixel = await tabletPixel(tablet, 590, 200); return Math.max(...imageColors.right.map((c, i) => Math.abs(c - (pixel[i] ?? -255)))); }).toBeLessThanOrEqual(3);
-  await tablet.page.screenshot({ path: `/tmp/u26-shots/3170a157/tablet-new-scale-${info.project.name}.png` });
+  await tablet.page.screenshot({ path: info.outputPath(`tablet-new-scale-${info.project.name}.png`) });
   console.log('M1: appended profile; active revision pins preserved; applying new pins changes real tablet pixels from red to blue.');
 });

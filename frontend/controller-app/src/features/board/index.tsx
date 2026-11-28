@@ -8,7 +8,7 @@ import { useShellView } from '../preview/useShellView';
 import { useWallStore } from '../../state/hooks';
 import { Button } from '../../ui/Button';
 import ReplacementOffer from './ReplacementOffer';
-import { reportAge } from './model';
+import { batteryAlert, reportAge } from './model';
 import './board.css';
 
 type Busy = { busy: true; busyLabel: string } | { busy?: never };
@@ -66,6 +66,7 @@ export default function Board() {
       </li>) : tablets.map(tablet => {
         const Icon = tablet.showing ? CircleCheck : tablet.tone === 'warn' || tablet.tone === 'err' ? TriangleAlert : CircleHelp;
         const age = reportAge(tablet.lastSeen, now);
+        const battery = batteryAlert(server.roster[tablet.id], !!server.rosterError || server.rosterUnreachable);
         const member = batch.includes(tablet.id);
         return <li key={tablet.id}><Button variant="ghost" className="row tablet-row" id={`tablet-row-${tablet.id}`}
           data-device-id={tablet.id} data-status={tablet.status} data-needs-attention={tablet.attention}
@@ -80,7 +81,7 @@ export default function Board() {
           <span className="tablet-report"><span className={`state state-${tablet.tone}`}>
             <Icon aria-hidden="true" /><span>{tablet.word}</span>
           </span><span className="t-caption tablet-age"><span className="sr-only">Last seen </span>{tablet.lastSeen
-            ? <time dateTime={tablet.lastSeen}>{age.label}</time> : age.label}</span></span>
+            ? <time dateTime={tablet.lastSeen}>{age.label}</time> : age.label}</span>{battery ? <span className="t-caption text-warn">{battery}</span> : null}</span>
         </Button><span id={`tablet-report-${tablet.id}`} className="sr-only">{tablet.text}. {age.description}.</span></li>;
       })}
     </ul>

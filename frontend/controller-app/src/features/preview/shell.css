@@ -63,7 +63,7 @@
 .tablet-loading > div > .skel + .skel { inline-size: 64px; }
 .tablet-detail { display: grid; gap: var(--space-4); }
 .tablet-detail .detail-heading { display: flex; align-items: center; gap: var(--space-3); }
-.tablet-detail dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-6); }
+.tablet-detail dl { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: var(--space-2) var(--space-6); }
 .tablet-detail dd { overflow-wrap: anywhere; }
 .shell-slot { display: grid; gap: var(--space-3); }
 .shell-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
