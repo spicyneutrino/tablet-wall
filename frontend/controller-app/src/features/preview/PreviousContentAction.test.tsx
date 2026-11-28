@@ -32,6 +32,15 @@ it('stages the earlier content in Preview without publishing it', () => {
   expect(store.getState().server.config?.layout).toEqual(configFixture('current').layout);
 });
 
+it('keeps a stale return point visible and explains why it cannot be used', () => {
+  const { store, rerender } = setup();
+  store.setState(state => ({ previousContent: { ...state.previousContent!, stale: true } }));
+  rerender();
+  const button = screen.getByRole('button', { name: 'Restore previous content' });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAccessibleDescription('Content changed since your last publish. Pick a source from the library.');
+});
+
 it('never replaces a dirty preview and explains why', () => {
   const { store, rerender } = setup();
   editContent(store, { type: 'select', selection: { type: 'calibration' },

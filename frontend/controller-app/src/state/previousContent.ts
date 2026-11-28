@@ -11,6 +11,7 @@ export type PreviousContent = {
   selection: SceneInput;
   published: SceneInput;
   generation: string;
+  stale?: boolean;
 };
 
 function input(content: Scene): SceneInput {
@@ -44,13 +45,19 @@ export function reconcilePreviousContent(state: WallStore): Partial<WallStore> {
   const previous = state.previousContent;
   if (!previous) return {};
   const config = state.server.config;
-  if (!config || config.generation !== previous.generation
-    || !sameInput(input(config.scene.content), previous.published)) return { previousContent: null };
+  if (!config || config.generation !== previous.generation) return { previousContent: null };
+  if (!sameInput(input(config.scene.content), previous.published)) {
+    /* Keep the point as an explanation, never as an actionable undo. Once
+     * the wall's content differs from what this point published, restoring
+     * it would publish an older state under a false "previous" label. */
+    return previous.stale ? {} : { previousContent: { ...previous, stale: true } };
+  }
   return {};
 }
 
 export function previousContentBlock(state: WallStore): string | null {
   if (!state.previousContent) return 'No earlier content was published in this session.';
+  if (state.previousContent.stale) return 'Content changed since your last publish. Pick a source from the library.';
   if (state.server.rosterUnreachable) return 'The server can’t be reached.';
   if (state.server.uncertain) return 'Refresh first.';
   if (state.server.etagState !== 'current' || !state.server.etag) return 'Refresh status first.';
@@ -69,7 +76,7 @@ export function stagePreviousContent(store: WallStoreApi): boolean {
   const selection = state.previousContent!.selection;
   const etag = state.server.etag!;
   store.setState(current => ({ ui: { ...current.ui, testPattern: null },
-    content: contentReducer({ ...current.content, selection: null, baseEtag: null },
+    content: contentReducer({ ...current.content, selection: null, baseEtag: null, conflict: false },
       { type: 'select', selection: structuredClone(selection), etag }) }));
   return true;
 }

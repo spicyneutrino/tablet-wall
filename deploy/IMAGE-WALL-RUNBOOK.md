@@ -332,7 +332,10 @@ operator credential, the Caddy local CA private key, or an environment file.
 Keep those on the host with mode 600 and back them up separately, or accept
 that a host rebuild needs them re-created. The HTTPS profile copies only the
 CA public certificate into the wall data directory; the CA private key stays
-in Caddy's data directory. Tablets receive only the public certificate. The
+in Caddy's data directory (usually `~/.local/share/caddy/pki/authorities/local`).
+Keep that path and `XDG_DATA_HOME` stable: deleting them or changing the
+environment creates a new CA and requires re-trusting every tablet. Tablets
+receive only the public certificate. The
 plain-HTTP profile uses no certificate, and neither trusted-hotspot profile
 has an app login.
 

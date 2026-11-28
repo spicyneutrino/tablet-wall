@@ -264,52 +264,76 @@ hotspot.run(hotspot.Settings(**{hotspot.asdict(settings)!r}), "127.0.0.1", Path(
 
 
 @pytest.mark.skipif(shutil.which("caddy") is None, reason="Caddy is not installed")
-def test_real_https_launcher_creates_a_trusted_ca_and_secure_origin(tmp_path):
+def test_real_https_launcher_creates_a_trusted_ca_and_secure_origin(tmp_path, monkeypatch):
     backend_port, tablet_port = free_port(), free_port()
     data = tmp_path / "data"
     config = tmp_path / "hotspot.json"
     removed = tmp_path / "firewall-removed"
     settings = hotspot.Settings("ap-test", str(data), backend_port, tablet_port, https=True)
-    code = f'''
+    first_fingerprint = None
+    launches = [("127.0.0.1", None), ("127.0.0.2", None), ("127.0.0.1", "fresh-caddy")]
+    for iteration, (address, fresh_home) in enumerate(launches):
+        if fresh_home is not None:
+            monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / fresh_home))
+        env = {key: value for key, value in os.environ.items()
+               if not key.startswith(("TABLET_WALL_", "WALL_"))}
+        code = f'''
 from pathlib import Path
 from deploy import hotspot
 hotspot.firewall_open = lambda interface, port, ownership: ownership.write_text('{{"zone":"test-zone","port":' + str(port) + '}}')
 hotspot.command = lambda *args: Path({str(removed)!r}).write_text(" ".join(args))
-hotspot.run(hotspot.Settings(**{hotspot.asdict(settings)!r}), "127.0.0.1", Path({str(config)!r}))
+hotspot.run(hotspot.Settings(**{hotspot.asdict(settings)!r}), "{address}", Path({str(config)!r}),
+            operator_uploads=True)
 '''
-    env = {key: value for key, value in os.environ.items()
-           if not key.startswith(("TABLET_WALL_", "WALL_"))}
-    launcher = tmp_path / "launcher.log"
-    with launcher.open("w") as output:
-        process = subprocess.Popen([sys.executable, "-c", code], cwd=hotspot.ROOT,
-                                   env=env, stdout=output, stderr=output)
-        try:
-            deadline = time.monotonic() + 30
-            while "Ready." not in launcher.read_text() and process.poll() is None \
-                    and time.monotonic() < deadline:
-                time.sleep(.1)
-            assert config.exists(), launcher.read_text() + (data / "caddy.log").read_text()
-            ca = tmp_path / "data-home" / "caddy/pki/authorities/local/root.crt"
-            assert ca.is_file()
-            assert (data / "caddy-root.crt").read_bytes() == ca.read_bytes()
-            assert json.loads(config.read_text())["https"] is True
-            context = ssl.create_default_context(cafile=str(ca))
-            tablet = f"https://127.0.0.1:{tablet_port}"
-            operator = f"http://127.0.0.1:{backend_port}"
-            assert httpx.get(tablet + "/client/", verify=context).status_code == 200
-            redirect = httpx.get(tablet + "/client", verify=context, follow_redirects=False)
-            assert redirect.status_code == 308
-            assert redirect.headers["location"] == "/client/"
-            assert httpx.get(tablet + "/controller/", verify=context).status_code == 403
-            with pytest.raises(httpx.ConnectError):
-                httpx.get(tablet + "/client/", timeout=5)
-            assert httpx.get(operator + "/api/v3/config").status_code == 200
-            assert "HTTPS: battery and wake lock" in launcher.read_text()
-        finally:
-            process.terminate()
-            process.wait(timeout=15)
-    assert process.returncode == 0
-    assert removed.read_text() == f"firewall-cmd --zone=test-zone --remove-port={tablet_port}/tcp"
+        launcher = tmp_path / f"launcher-{iteration}.log"
+        with launcher.open("w") as output:
+            process = subprocess.Popen([sys.executable, "-c", code], cwd=hotspot.ROOT,
+                                       env=env, stdout=output, stderr=output)
+            try:
+                deadline = time.monotonic() + 30
+                while "Ready." not in launcher.read_text() and process.poll() is None \
+                        and time.monotonic() < deadline:
+                    time.sleep(.1)
+                assert config.exists(), launcher.read_text() + (data / "caddy.log").read_text()
+                ca = hotspot.caddy_ca_path()
+                assert ca.is_file()
+                assert (data / "caddy-root.crt").read_bytes() == ca.read_bytes()
+                assert not (data / "root.key").exists()
+                assert json.loads(config.read_text())["https"] is True
+                fingerprint = hotspot.certificate_fingerprint(ca)
+                openssl = subprocess.check_output(
+                    ["openssl", "x509", "-in", str(ca), "-noout", "-fingerprint", "-sha256"],
+                    text=True,
+                ).strip().split("=", 1)[1]
+                assert fingerprint == openssl
+                assert f"SHA-256: {openssl}" in launcher.read_text()
+                if first_fingerprint is None:
+                    first_fingerprint = fingerprint
+                elif fresh_home is not None:
+                    assert fingerprint != first_fingerprint, (
+                        "A fresh Caddy data directory must create a new CA"
+                    )
+                else:
+                    assert fingerprint == first_fingerprint
+                context = ssl.create_default_context(cafile=str(ca))
+                tablet = f"https://{address}:{tablet_port}"
+                operator = f"http://127.0.0.1:{backend_port}"
+                assert httpx.get(tablet + "/client/", verify=context).status_code == 200
+                redirect = httpx.get(tablet + "/client", verify=context, follow_redirects=False)
+                assert redirect.status_code == 308
+                assert redirect.headers["location"] == "/client/"
+                assert httpx.get(tablet + "/controller/", verify=context).status_code == 403
+                assert httpx.get(tablet + "/uploads", verify=context).status_code == 403
+                with pytest.raises(httpx.ConnectError):
+                    httpx.get(tablet + "/client/", timeout=5)
+                capabilities = httpx.get(operator + "/api/v3/config").json()["capabilities"]
+                assert capabilities["uploads"] is True
+                assert "HTTPS: battery and wake lock" in launcher.read_text()
+            finally:
+                process.terminate()
+                process.wait(timeout=15)
+        assert process.returncode == 0
+        assert removed.read_text() == f"firewall-cmd --zone=test-zone --remove-port={tablet_port}/tcp"
 
 
 def test_hotspot_name_reads_the_active_access_point_ssid(monkeypatch):
@@ -456,7 +480,7 @@ def test_main_passes_only_the_launch_flag_and_never_saved_authorization(tmp_path
     monkeypatch.setattr(sys, "argv", ["hotspot", "--config", str(config)] +
                         (["--operator-uploads"] if enabled else []))
     launches = []
-    monkeypatch.setattr(hotspot, "run", lambda *args: launches.append(args))
+    monkeypatch.setattr(hotspot, "run", lambda *args, **kwargs: launches.append(args))
     assert hotspot.main() == 0
     assert launches == [(settings, "10.42.0.1", config, "Wall-Lab", enabled)]
 

@@ -83,11 +83,11 @@ update; the last WebKit result remains the 91-test preflight above.
 
 The same uncommitted tree then added the trusted-hotspot `--https` profile,
 previous-content reload persistence, and header problem ranking. On
-2026-11-27 it passed 1,937 Python tests, 320 controller unit tests, and 282
+2026-11-27 it passed 1,937 Python tests, 323 controller unit tests, and 282
 Chromium end-to-end tests across the phone, tablet and desktop projects. Ruff,
 mypy (47 files), ESLint and `tsc` pass. The controller build reproduced byte
-for byte: entry bundle `index-DI05wEK4.js` (SHA-256
-`a7c1e0930a1579801ddb80dd71a8c464c49daf6534a85e88326c57a631d79df0`) and
+for byte: entry bundle `index-BQTyKeH3.js` (SHA-256
+`62eb2d6dd39f230fe89faafa27f355f54065134db80410e4b9baba0e9903140a`) and
 stylesheet `style-DZIJI9A6.css` (SHA-256
 `2ca76d26e82e4f4aed9ab04aefea506672ab78bea2c6c525eee8495a82f2b651`).
 
@@ -96,15 +96,26 @@ the operator stays on loopback HTTP. Startup verifies the chain and IP SAN,
 every same-origin client asset parsed from `index.html`, the redirect,
 registration, operator-route denial and the WebSocket upgrade, and rejects a
 plaintext client response on the TLS port. The launcher copies only the public
-CA to `<data-dir>/caddy-root.crt` and prints its fingerprint. The real-Caddy
-launcher test covers first-run CA creation, strict verification, the copied
-certificate and firewall recovery. `--http` remains the legacy fallback, and
-the separate authenticated two-origin reference is unchanged.
+CA to `<data-dir>/caddy-root.crt` and prints its standard DER SHA-256
+fingerprint (matching OpenSSL). The real-Caddy launcher test covers first-run
+CA creation, a second launch with the same CA fingerprint, a changed hotspot
+IP with the same CA and a new IP SAN, a fresh Caddy data directory producing a
+new visible fingerprint, strict verification, HTTPS operator uploads, the
+copied certificate and firewall recovery. The previous-content conflict path
+is covered from a layout-only 412 through rebuild/keep-mine to a fresh explicit
+Show; remote content changes keep the point visible but mark it stale and
+non-actionable, and generation changes clear it. `--http` remains the legacy
+fallback, and the separate authenticated two-origin reference is unchanged.
 
-WebKit could not launch in this Bluefin environment: Playwright WebKit 2227
-requires `libvpx.so.9`, while the host provides `libvpx.so.12`. No new WebKit
-result is claimed; the 91-test preflight above remains the last WebKit
-evidence. Battery and wake lock remain advisory browser capabilities and
+The native WebKit launch was blocked on this Bluefin host by missing Ubuntu
+24.04 sonames (`libvpx.so.9` and the WPE/GTK dependency set). A supplementary
+run copied Playwright's WPE bundle to a private directory and added the
+genuine Ubuntu 24.04 `libvpx9` library to `minibrowser-wpe/sys/lib`; the three
+affected specs passed 3/3 (playwright WebKit/WPE 2.51.1): battery telemetry,
+the Direction C shell state/a11y suite, and X4 at 200% text. This is
+supplementary Linux WebKit evidence, not branded Safari, iPad, or a physical
+trust/wake-lock gate. The 91-test WebKit preflight above remains the broader
+suite evidence. Battery and wake lock remain advisory browser capabilities and
 physical-device observations, not software acceptance claims.
 
 ## Final software acceptance

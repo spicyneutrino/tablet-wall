@@ -9,9 +9,12 @@ import { configFixture } from '../session/testFixtures';
 import { show } from './commands/scene';
 import { capturePreviousContent, stagePreviousContent } from './previousContent';
 import { loadPreviousContent, savePreviousContent } from './previousContentStorage';
-import { createWallStore, editContent } from './store';
+import { createWallStore, editContent, keepMine } from './store';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  try { sessionStorage.clear(); } catch { /* no web storage in this environment */ }
+});
 
 const IMAGE_A = 'sha256:' + 'a'.repeat(64);
 const IMAGE_B = 'sha256:' + 'b'.repeat(64);
@@ -55,6 +58,14 @@ it('keeps the return point across a reload only while the wall generation and co
   expect(store.getState().previousContent).toBeNull();
   expect(loadPreviousContent()).toBeNull();
   session.destroy();
+});
+
+it('persists the stale notice so a reload explains why restore is unavailable', () => {
+  vi.stubGlobal('sessionStorage', memoryStorage());
+  savePreviousContent({ selection: selection(IMAGE_A), published: selection(IMAGE_B),
+    generation: 'gen-1', stale: true });
+  const store = createWallStore();
+  expect(store.getState().previousContent).toMatchObject({ stale: true });
 });
 
 it('publishes then restores the last content through guarded scene writes, leaving layout untouched', async () => {
@@ -131,7 +142,7 @@ it('does not capture a no-op scene write', async () => {
   session.destroy();
 });
 
-it('keeps the return point across a layout-only update and clears it on remote content', async () => {
+it('keeps the return point across a layout-only update and marks it stale on remote content', async () => {
   const before = config('before', IMAGE_A), published = config('after', IMAGE_B);
   const transport = vi.fn<typeof fetch>(async (_path, options) => options?.method === 'GET'
     ? response(before) : response(published));
@@ -144,7 +155,10 @@ it('keeps the return point across a layout-only update and clears it on remote c
   expect(store.getState().server.config?.scene.content).toMatchObject({ asset: IMAGE_B });
 
   session.ingest(config('remote', IMAGE_A));
-  expect(store.getState().previousContent).toBeNull();
+  expect(store.getState().previousContent).toMatchObject({ stale: true });
+  expect(store.getState().content.selection).toBeNull();
+  expect(stagePreviousContent(store)).toBe(false);
+  expect(store.getState().content.selection).toBeNull();
   session.destroy();
 });
 
@@ -171,6 +185,46 @@ it('refuses to stage when a receipt never confirmed or a preview is already dirt
   editContent(store, { type: 'select', selection: color, etag: ConfigEtagSchema.parse('after') });
   expect(stagePreviousContent(store)).toBe(false);
   expect(store.getState().content.selection).toEqual(color);
+  session.destroy();
+});
+
+it('keeps a layout-only return point through a 412 and restores only after a rebuild and fresh show', async () => {
+  const before = config('before', IMAGE_A), published = config('after', IMAGE_B);
+  const layout = config('layout', IMAGE_B, 'gen-1', 240);
+  const later = config('later', IMAGE_B, 'gen-1', 260);
+  const restored = config('restored', IMAGE_A, 'gen-1', 260);
+  let writes = 0;
+  const transport = vi.fn<typeof fetch>(async (_path, options) => {
+    if (!options?.method || options.method === 'GET') return response(published);
+    writes += 1;
+    if (writes === 1) return response(published);
+    if (writes === 2) return response({ detail: 'The wall changed during this command.' }, 412);
+    return response(restored);
+  });
+  const { store, session } = setup(before, transport);
+  editContent(store, { type: 'select', selection: selection(IMAGE_B), etag: ConfigEtagSchema.parse('before') });
+  expect(await show(store, session)).toMatchObject({ kind: 'ok' });
+
+  session.ingest(layout);
+  expect(store.getState().previousContent).not.toBeNull();
+  expect(stagePreviousContent(store)).toBe(true);
+
+  expect(await show(store, session)).toMatchObject({ kind: 'conflict' });
+  expect(store.getState().previousContent).not.toBeNull();
+
+  session.ingest(later);
+  expect(store.getState().previousContent).not.toBeNull();
+  expect(store.getState().content.conflict).toBe(true);
+  const content = store.getState().content;
+  expect(keepMine(store, { kind: 'content' },
+    { etag: store.getState().server.etag!, version: content.version })).toBe(true);
+  expect(store.getState().content.conflict).toBe(false);
+
+  expect(await show(store, session)).toMatchObject({ kind: 'ok' });
+  expect(store.getState().server.config?.scene.content).toMatchObject({ asset: IMAGE_A });
+  expect(store.getState().server.config?.layout).toEqual(restored.layout);
+  expect(store.getState().previousContent).toMatchObject({
+    selection: selection(IMAGE_B), published: selection(IMAGE_A) });
   session.destroy();
 });
 

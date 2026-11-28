@@ -51,9 +51,14 @@ screenshot comparison are skipped on WebKit. Separate targeted reruns passed
 the expanded lost-receipt recovery checks. The retest used Playwright WebKit
 on Linux. Branded Safari and the iPad display issue still need device testing.
 
-The later HTTPS/battery/header retest attempt could not launch Playwright
-WebKit 2227 on Bluefin: it requires `libvpx.so.9`, while the host provides
-`libvpx.so.12`. The three reported failures were browser-launch errors, not
-application assertions. No new WebKit result is claimed; the 91-pass rerun
-above remains the last WebKit evidence until the host runtime provides the
-expected library.
+The later HTTPS/battery/header retest initially could not launch Playwright
+WebKit 2227 on Bluefin: the GTK bundle reported missing `libvpx.so.9`,
+`libicudata.so.74`, `libicui18n.so.74`, `libicuuc.so.74`,
+`libwoff2dec.so.1.0.2`, `libjxl.so.0.8`, and `libjpeg.so.8`. A supplementary
+run copied the WPE bundle to a private directory, added the genuine Ubuntu
+24.04 `libvpx9` library to `minibrowser-wpe/sys/lib`, and ran the three
+affected specs with `PLAYWRIGHT_BROWSERS_PATH` pointed at the copy. Battery,
+shell, and X4 passed 3/3 on WPE WebKit 2.51.1. This is supplementary Linux
+WebKit evidence; it does not establish branded Safari, iPad, or physical
+device behaviour, and the 91-pass rerun above remains the broader suite
+evidence.

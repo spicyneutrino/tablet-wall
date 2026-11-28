@@ -42,9 +42,15 @@ startup checks cannot drive its browser.
 ### Tablet certificate (HTTPS profile)
 
 Caddy creates a local root CA in its own data directory; the launcher prints
-the public `root.crt` path, its SHA-256 fingerprint, and a copy at
-`<data-dir>/caddy-root.crt`. The private key never leaves Caddy's data
-directory and is not copied. On every tablet:
+the public `root.crt` path, its standard SHA-256 certificate fingerprint
+(matching `openssl x509 -in root.crt -noout -fingerprint -sha256`), and a copy
+at `<data-dir>/caddy-root.crt`. The private key never leaves Caddy's data
+directory and is not copied. The CA normally lives under
+`~/.local/share/caddy/pki/authorities/local/` (or `$XDG_DATA_HOME/caddy/...`);
+keep that path stable. Deleting it or changing `XDG_DATA_HOME` creates a new
+CA and requires re-trusting every tablet. The wall data directory backup does
+not include the Caddy CA private key; back it up separately if preserving
+tablet trust across a host rebuild matters. On every tablet:
 
 1. Transfer the **public** root certificate (AirDrop, USB, or a local page —
    not the internet).
@@ -347,6 +353,27 @@ when you cannot:
    Review the config and intended identities before this write. Missing
    `If-Match` returns `428`; stale config returns `412`. After a conflict or
    lost response, read current state and review the operation before retrying.
+
+   For the trusted-hotspot launcher, the operator is the loopback HTTP URL
+   printed at startup and there is no proxy auth or tablet CA in this request:
+
+   ```sh
+   operator=http://127.0.0.1:8000
+   wall_old_id=REPLACE_WITH_OLD_UUID
+   wall_new_id=REPLACE_WITH_NEW_UUID
+   wall_config_etag=$(curl --fail --silent --show-error \
+     "$operator/api/v3/config" | \
+     python -c 'import json,sys; print(json.load(sys.stdin)["etag"])') || exit 1
+   test -n "$wall_config_etag" || exit 1
+   curl --fail-with-body -X POST \
+     -H "Origin: $operator" -H 'Content-Type: application/json' \
+     -H "If-Match: $wall_config_etag" \
+     -d "{\"replaces\": \"$wall_old_id\"}" \
+     "$operator/devices/$wall_new_id/rebind" || exit 1
+   ```
+
+   Use the printed backend port if it is not 8000. The CA is only for the
+   tablet HTTPS origin; the loopback operator request does not use it.
 
    The new device takes over the old placement (logical) or slot plus its
    display profiles and calibrations (physical), and the old id's display

@@ -7,6 +7,7 @@ const Stored = z.object({
   selection: SceneInputSchema,
   published: SceneInputSchema,
   generation: z.string().min(1),
+  stale: z.boolean().optional(),
 });
 
 /* The return point is per browser tab, so a reload keeps it while a different

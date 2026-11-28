@@ -177,6 +177,17 @@ def caddy_ca_path() -> Path:
     return caddy_app_data_dir() / "pki/authorities/local/root.crt"
 
 
+def certificate_fingerprint(path: Path) -> str:
+    """The standard SHA-256 fingerprint of a PEM certificate.
+
+    Hash the DER certificate, not the PEM text, so the printed value matches
+    ``openssl x509 -fingerprint -sha256`` and browser certificate details.
+    """
+    der = ssl.PEM_cert_to_DER_cert(path.read_text())
+    digest = hashlib.sha256(der).hexdigest().upper()
+    return ":".join(digest[index:index + 2] for index in range(0, len(digest), 2))
+
+
 def wait_for_ca(path: Path, children: list[subprocess.Popen[bytes]],
                 stopped: threading.Event,
                 logs: tuple[log_rotation.LogPump, ...] = ()) -> None:
@@ -350,7 +361,8 @@ def wait_for(origin: str, children: list[subprocess.Popen[bytes]], stopped: thre
 
 
 def run(settings: Settings, address: str, config_path: Path,
-        wifi_name: str | None = None, operator_uploads: bool = False) -> None:
+        wifi_name: str | None = None, operator_uploads: bool = False,
+        ca: Path | None = None) -> None:
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR", Path.home() / ".cache")) / "tablet-wall-ai"
     runtime.mkdir(parents=True, exist_ok=True)
     port_path = runtime / f"hotspot-{settings.tablet_port}"
@@ -360,7 +372,7 @@ def run(settings: Settings, address: str, config_path: Path,
         except BlockingIOError:
             raise RuntimeError("A hotspot launcher already owns this tablet port.") from None
         _run(settings, address, config_path, port_path.with_suffix(".firewall.json"),
-             wifi_name, operator_uploads)
+             wifi_name, operator_uploads, ca)
 
 
 def preflight(settings: Settings, address: str, wifi_name: str | None,
@@ -455,7 +467,8 @@ def readiness_summary(operator: str) -> dict | None:
 
 
 def _run(settings: Settings, address: str, config_path: Path, ownership_path: Path,
-         wifi_name: str | None = None, operator_uploads: bool = False) -> None:
+         wifi_name: str | None = None, operator_uploads: bool = False,
+         ca: Path | None = None) -> None:
     scheme = "https" if settings.https else "http"
     tablet = f"{scheme}://{address}:{settings.tablet_port}"
     operator = f"http://127.0.0.1:{settings.backend_port}"
@@ -473,7 +486,7 @@ def _run(settings: Settings, address: str, config_path: Path, ownership_path: Pa
         path.mkdir(parents=True, exist_ok=True)
     proxy_path = config_path.with_suffix(".Caddyfile")
     proxy_path.write_text(proxy_config(address, settings.tablet_port, settings.https))
-    ca_root = caddy_ca_path() if settings.https else None
+    ca_root = ca if ca is not None else (caddy_ca_path() if settings.https else None)
     env = backend_environment(settings, address, data, wifi_name, operator_uploads)
     caddy = os.environ.get("CADDY_BIN", "caddy")
     validation = subprocess.run(
@@ -509,11 +522,25 @@ def _run(settings: Settings, address: str, config_path: Path, ownership_path: Pa
                 ca_lines = ""
                 if ca_root is not None:
                     ca_copy = data / "caddy-root.crt"
-                    shutil.copyfile(ca_root, ca_copy)
+                    copied = True
+                    try:
+                        temporary = ca_copy.with_suffix(ca_copy.suffix + ".tmp")
+                        shutil.copyfile(ca_root, temporary)
+                        temporary.replace(ca_copy)
+                    except OSError as error:
+                        copied = False
+                        print(
+                            f"Warning: could not copy the public CA to {ca_copy}: {error}",
+                            file=sys.stderr,
+                        )
+                    transfer = (
+                        f"  Copy for transfer: {ca_copy}\n" if copied else
+                        "  Convenience copy failed; use the certificate path above.\n"
+                    )
                     ca_lines = (
                         f"Tablet CA (public certificate): {ca_root}\n"
-                        f"  Copy for transfer: {ca_copy}\n"
-                        f"  SHA-256: {hashlib.sha256(ca_root.read_bytes()).hexdigest()}\n"
+                        f"{transfer}"
+                        f"  SHA-256: {certificate_fingerprint(ca_root)}\n"
                         "  Install and trust it on every tablet; laptop-only trust is not enough.\n"
                     )
                 readiness = readiness_summary(operator)
@@ -599,7 +626,7 @@ def main() -> int:
             wifi_name = os.environ.get("TABLET_WALL_WIFI_NAME") or hotspot_name(settings.interface)
             ca = caddy_ca_path() if settings.https else None
             preflight(settings, address, wifi_name, args.operator_uploads, ca)
-            run(settings, address, config_path, wifi_name, args.operator_uploads)
+            run(settings, address, config_path, wifi_name, args.operator_uploads, ca=ca)
         return 0
     except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError, http.client.HTTPException) as error:
         print(f"Hotspot startup failed: {error}", file=sys.stderr)
