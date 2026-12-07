@@ -1,6 +1,7 @@
 """Bounded, deterministic diagnostic PNG generation.
 
-The grid is an ordinary generated image for a committed physical wall. It
+The grid is an ordinary generated image. For a logical wall it draws 16 by 9
+cells across the committed layout. For a physical wall it
 takes the wall's intended millimetre bounds, including a nonzero or negative
 origin, and draws 50 mm grid lines, readable coordinate labels, corner
 orientation markers, a cross-axis target, and a scale bar. Millimetres are
@@ -16,13 +17,15 @@ belong to the integration owner.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 
 Font = ImageFont.FreeTypeFont | ImageFont.ImageFont
 
@@ -69,16 +72,66 @@ class PatternImage:
 
 
 def generate_test_pattern(
-    pattern: str, *, bounds: Mapping[str, Any] | None = None
+    pattern: str, *, bounds: Mapping[str, Any] | None = None,
+    logical_size: tuple[int, int] | None = None,
 ) -> PatternImage:
-    """Generate ``grid`` from committed mm bounds or the small ``black`` image."""
+    """Generate a grid sized to the committed wall or a small black image."""
     if pattern == "grid":
+        if logical_size is not None:
+            return generate_logical_grid(*logical_size)
         if bounds is None:
-            raise PatternError("grid requires committed physical bounds")
+            raise PatternError("grid requires committed wall dimensions")
         return generate_grid(bounds)
     if pattern == "black":
         return generate_black()
     raise PatternError("pattern must be 'grid' or 'black'")
+
+
+def grid_layout_key(*, logical_size: tuple[int, int] | None = None,
+                    bounds: Mapping[str, Any] | None = None) -> str | None:
+    geometry: tuple[object, ...]
+    if logical_size is not None:
+        width, height = logical_size
+        divisor = math.gcd(width, height)
+        geometry = ("logical", width // divisor, height // divisor)
+    elif bounds is not None:
+        geometry = ("physical", *(float(bounds[key]) or 0.0 for key in ("x", "y", "width", "height")))
+    else:
+        return None
+    return hashlib.sha256(json.dumps(geometry).encode()).hexdigest()[:32]
+
+
+def valid_source(source: object) -> bool:
+    return isinstance(source, dict) and (source == {"kind": "black"} or (
+        set(source) == {"kind", "layoutKey"} and source["kind"] == "grid"
+        and isinstance(source["layoutKey"], str) and re.fullmatch(r"[0-9a-f]{32}", source["layoutKey"]) is not None
+    ))
+
+
+def generate_logical_grid(width: int, height: int) -> PatternImage:
+    """Draw the controller's logical preview grid at the wall's aspect ratio."""
+    # Normalize before computing pixel geometry so large logical coordinates
+    # do not affect the raster budget.
+    longest = max(width, height)
+    relative_width, relative_height = width / longest, height / longest
+    if min(relative_width, relative_height) < MIN_GRID_EDGE_PX / MAX_EDGE_PX:
+        raise PatternError("the wall is too narrow to display the logical grid")
+    _, px_width, px_height = _pixel_geometry(relative_width, relative_height)
+    image = Image.new("RGB", (px_width, px_height), (0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    line = (72, 81, 97)
+    for column in range(1, 16):
+        x = round(column * px_width / 16)
+        draw.line((x, 0, x, px_height - 1), fill=line, width=3)
+    for row in range(1, 9):
+        y = round(row * px_height / 9)
+        draw.line((0, y, px_width - 1, y), fill=line, width=3)
+    data = _png_bytes(image, grid_layout_key(logical_size=(width, height)))
+    return PatternImage(data, {
+        "pattern": "grid", "content_type": "image/png",
+        "width": px_width, "height": px_height, "bounds_mm": None,
+        "columns": 16, "rows": 9, "accuracy_claimed": False,
+    })
 
 
 def generate_black() -> PatternImage:
@@ -181,7 +234,7 @@ def generate_grid(bounds: Mapping[str, Any]) -> PatternImage:
         margin=margin,
     )
 
-    data = _png_bytes(image)
+    data = _png_bytes(image, grid_layout_key(bounds=bounds))
     image_aspect = px_width / px_height
     source_aspect = width_mm / height_mm
     aspect_deviation = abs(image_aspect / source_aspect - 1.0)
@@ -612,7 +665,11 @@ def _font(size: int) -> Font:
         return ImageFont.load_default()
 
 
-def _png_bytes(image: Image.Image) -> bytes:
+def _png_bytes(image: Image.Image, layout_key: str | None = None) -> bytes:
     buffer = BytesIO()
-    image.save(buffer, format="PNG")
+    info = PngImagePlugin.PngInfo()
+    if layout_key is not None:
+        # Distinct grid geometries can round to identical pixels.
+        info.add_text("tablet-wall-grid-layout", layout_key)
+    image.save(buffer, format="PNG", pnginfo=info)
     return buffer.getvalue()

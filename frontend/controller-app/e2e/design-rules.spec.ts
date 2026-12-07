@@ -180,8 +180,8 @@ test('Rendered type and spacing use the spec scales, and every enabled control h
       await check('measure review');
 
       await fresh();
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await check('edit layout');
 
       await fresh();

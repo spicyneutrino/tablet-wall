@@ -439,7 +439,7 @@ def _commit_asset(
     display_role: str,
     master_role: str,
     facts: dict[str, Any] | None,
-) -> str:
+) -> dict[str, Any]:
     """Publish verified objects, then commit the ready rows in one transaction.
 
     The object files are linked and fsynced first; only the database commit
@@ -454,7 +454,19 @@ def _commit_asset(
     now = _now()
     display = next(item for item in published if item[0]["role"] == display_role)
     master = next(item for item in published if item[0]["role"] == master_role)
-    with persist._connection() as connection:
+    with persist.transaction(immediate=True), persist._connection() as connection:
+        if kind == "image":
+            persist.restore_library_image(display[1])
+        existing = connection.execute(
+            "SELECT asset_id FROM media_assets "
+            "WHERE state = 'ready' AND kind = ? AND pipeline_version = ? AND name = ? "
+            "AND display_object = ? AND master_object = ? ORDER BY created_at DESC LIMIT 1",
+            (kind, pipeline_version, name, display[1], master[1]),
+        ).fetchone()
+        if existing is not None:
+            descriptor = asset_descriptor(existing[0])
+            if descriptor is not None:
+                return descriptor
         for entry, object_id in published:
             connection.execute(
                 "INSERT OR IGNORE INTO media_objects "
@@ -487,18 +499,20 @@ def _commit_asset(
                  facts["level"], facts["pixelFormat"], float(facts["frameRate"]),
                  facts["bitrate"], int(facts["faststart"]), int(facts["audio"])),
             )
-    return asset_id
+        descriptor = asset_descriptor(asset_id)
+        if descriptor is None:
+            raise StoreError(500, "upload did not publish")
+        return descriptor
 
 
 def publish(job: Job, result: dict[str, Any], name: str) -> dict[str, Any]:
     """Publish one verified still job and commit its ready rows atomically."""
     try:
         objects = _validated_objects(job, result)
-        asset_id = _commit_asset(
+        return _commit_asset(
             objects, name=name, kind="image", pipeline_version=PIPELINE_VERSION,
             display_role="display", master_role="master", facts=None,
         )
-        return asset_descriptor(asset_id) or {}
     finally:
         shutil.rmtree(job.directory, ignore_errors=True)
 
@@ -514,11 +528,10 @@ def publish_video(job: Job, result: dict[str, Any], name: str) -> dict[str, Any]
         video = next(entry for entry in objects if entry["role"] == "video")
         if (facts["intrinsicWidth"], facts["intrinsicHeight"]) != (video["width"], video["height"]):
             raise StoreError(422, "worker video dimensions disagree with its facts")
-        asset_id = _commit_asset(
+        return _commit_asset(
             objects, name=name, kind="video", pipeline_version=VIDEO_PIPELINE_VERSION,
             display_role="video", master_role="video", facts=facts,
         )
-        return asset_descriptor(asset_id) or {}
     finally:
         shutil.rmtree(job.directory, ignore_errors=True)
 

@@ -3,7 +3,7 @@ import type { Config } from '../api/config';
 import { ConfigSchema } from '../api/config';
 import { GridCommandSchema } from '../api/grid';
 import type { Layout } from '../api/layouts';
-import { LogicalLayoutSchema } from '../api/layouts';
+import { LogicalLayoutSchema, PhysicalLayoutSchema } from '../api/layouts';
 import { A, B, C, configFixture, deviceFixture, renderFixture } from '../session/testFixtures';
 import { createArrangement } from '../state/drafts/arrangement';
 import { emptyContent } from '../state/drafts/content';
@@ -74,7 +74,14 @@ describe('nextStep', () => {
   it('reports a placed tablet that is offline, with its name', () => {
     const state = wall({ server: synced(configOf({ layout: plot(A),
       devices: { [A]: deviceFixture(A, { online: false }) }, scene: IMAGE, labels: { [A]: 'Tablet 4' } })) });
-    expect(nextStep(state)).toEqual({ kind: 'tablet-offline', tablet: { deviceId: A, name: 'Tablet 4' } });
+    expect(nextStep(state)).toEqual({ kind: 'tablet-offline', placement: 'reserved', tablet: { deviceId: A, name: 'Tablet 4' } });
+  });
+
+  it('asks an offline unplaced tablet to reconnect without claiming a reserved slot', () => {
+    const state = wall({ server: synced(configOf({ layout: plot(),
+      devices: { [A]: deviceFixture(A, { online: false, number: 4 }) }, scene: IMAGE })) });
+    expect(nextStep(state)).toEqual({ kind: 'tablet-offline', placement: 'unplaced',
+      tablet: { deviceId: A, name: 'Tablet 4' } });
   });
 
   it('reports a placed tablet that shows the wrong content, with its name', () => {
@@ -83,19 +90,18 @@ describe('nextStep', () => {
     expect(nextStep(state)).toEqual({ kind: 'wrong-content', tablet: { deviceId: A, name: 'Tablet 4' } });
   });
 
-  it('reports a replacement offer for a new tablet and an offline registration', () => {
+  it('offers to arrange a new tablet when the offline registration has no reserved position', () => {
     const devices: DeviceMap = { [A]: deviceFixture(A), [B]: deviceFixture(B), [C]: deviceFixture(C, { online: false }) };
     const state = wall({ server: synced(configOf({ layout: plot(B), devices, scene: IMAGE,
       labels: { [A]: 'New iPad', [C]: 'Tablet 4' } })) });
-    expect(nextStep(state)).toEqual({ kind: 'replacement',
-      candidate: { deviceId: A, name: 'New iPad' }, previous: { deviceId: C, name: 'Tablet 4' } });
+    expect(nextStep(state)).toEqual({ kind: 'arrange', tablet: { deviceId: A, name: 'New iPad' } });
   });
 
   it('offers the replacement on the offline card when a new tablet joined', () => {
     const devices: DeviceMap = { [A]: deviceFixture(A), [C]: deviceFixture(C, { online: false }) };
     const state = wall({ server: synced(configOf({ layout: plot(C), devices, scene: IMAGE,
       labels: { [A]: 'New iPad', [C]: 'Tablet 4' } })) });
-    expect(nextStep(state)).toEqual({ kind: 'tablet-offline',
+    expect(nextStep(state)).toEqual({ kind: 'tablet-offline', placement: 'reserved',
       tablet: { deviceId: C, name: 'Tablet 4' }, candidate: { deviceId: A, name: 'New iPad' } });
   });
 
@@ -106,8 +112,28 @@ describe('nextStep', () => {
 
   it('asks to arrange once tablets have joined but nothing is placed', () => {
     const state = wall({ server: synced(configOf({ layout: plot(),
-      devices: { [A]: deviceFixture(A) }, scene: IMAGE })) });
-    expect(nextStep(state)).toEqual({ kind: 'arrange' });
+      devices: { [A]: deviceFixture(A, { number: 1 }) }, scene: IMAGE })) });
+    expect(nextStep(state)).toEqual({ kind: 'arrange', tablet: { deviceId: A, name: 'Tablet 1' } });
+  });
+
+  it('guides placement after a partial layout and after a tablet joins a published wall', () => {
+    const devices = { [A]: deviceFixture(A, { number: 1 }), [B]: deviceFixture(B, { number: 2 }),
+      [C]: deviceFixture(C, { number: 3 }) };
+    for (const scene of [COLOR, IMAGE]) {
+      const state = wall({ server: synced(configOf({ layout: plot(A), devices, scene })) });
+      expect(nextStep(state)).toEqual({ kind: 'arrange', tablet: { deviceId: B, name: 'Tablet 2' } });
+      expect(nextStep({ ...state, arrangement: createArrangement(plot(A, B), null) }))
+        .toEqual({ kind: 'arrange', tablet: { deviceId: C, name: 'Tablet 3' } });
+      expect(nextStep({ ...state, arrangement: createArrangement(plot(A, B, C), null) })).toBeNull();
+    }
+  });
+
+  it('leaves an intentionally excluded tablet out of setup guidance when it goes offline', () => {
+    const layout = PhysicalLayoutSchema.parse({ kind: 'physical', bounds: { x: 0, y: 0, width: 100, height: 100 },
+      sizing: { mode: 'fixed', padding: 0 }, slots: { [A]: { center_x_mm: 50, center_y_mm: 50,
+        mount_angle: 0, nudge_x_mm: 0, nudge_y_mm: 0, profile_revision: 1, calibration_revision: 1, participating: false } } });
+    expect(nextStep(wall({ server: synced(configOf({ layout,
+      devices: { [A]: deviceFixture(A, { online: false }) }, scene: COLOR })) }))).toBeNull();
   });
 
   it('asks to show an image once tablets are arranged without one', () => {
@@ -135,7 +161,7 @@ describe('nextStep', () => {
     state = { ...state, server: { ...state.server, rosterError: null, rosterUnreachable: false } };
     expect(nextStep(state)).toEqual({ kind: 'conflict', draft: 'arrangement' });
     state = { ...state, arrangement: null };
-    expect(nextStep(state)).toEqual({ kind: 'tablet-offline',
+    expect(nextStep(state)).toEqual({ kind: 'tablet-offline', placement: 'reserved',
       tablet: { deviceId: A, name: 'Tablet 4' }, candidate: { deviceId: B, name: 'Tablet 1' } });
 
     const nextDevices: DeviceMap = { [A]: deviceFixture(A), [B]: deviceFixture(B),
@@ -143,12 +169,11 @@ describe('nextStep', () => {
     state = { ...state, server: { ...state.server, roster: nextDevices,
       config: configOf({ layout: plot(B), devices: nextDevices, scene: COLOR,
         labels: { [A]: 'New iPad', [C]: 'Tablet 4' } }) } };
-    expect(nextStep(state)).toEqual({ kind: 'replacement',
-      candidate: { deviceId: A, name: 'New iPad' }, previous: { deviceId: C, name: 'Tablet 4' } });
+    expect(nextStep(state)).toEqual({ kind: 'arrange', tablet: { deviceId: A, name: 'New iPad' } });
 
     state = { ...state, server: { ...state.server, roster: { [B]: deviceFixture(B) },
       config: configOf({ layout: plot(), devices: { [B]: deviceFixture(B) }, scene: COLOR }) } };
-    expect(nextStep(state)).toEqual({ kind: 'arrange' });
+    expect(nextStep(state)).toMatchObject({ kind: 'arrange', tablet: { deviceId: B } });
     state = { ...state, server: { ...state.server,
       config: configOf({ layout: plot(B), devices: { [B]: deviceFixture(B) }, scene: COLOR }) } };
     expect(nextStep(state)).toEqual({ kind: 'show-image' });

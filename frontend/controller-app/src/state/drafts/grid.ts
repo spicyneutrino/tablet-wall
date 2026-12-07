@@ -26,10 +26,13 @@ export function gridReducer(draft: GridDraft, event: GridEvent): GridDraft {
       const members = { ...draft.members };
       for (const [id, fresh] of Object.entries(automatic)) {
         const old = members[id];
-        members[id] = !old ? fresh : draft.frozen ? old : { ...old,
-          ...(old.membershipSource === 'automatic' && event.roster[id]?.online ? { included: true } : {}),
-          ...(['fallback', 'viewport'].includes(old.sizeSource) && fresh.sizeSource === 'viewport'
-            ? { size: fresh.size, sizeSource: fresh.sizeSource } : {}) };
+        if (!old) { members[id] = fresh; continue; }
+        const canRefresh = !draft.frozen || !old.included && old.membershipSource === 'automatic';
+        if (!canRefresh) continue;
+        const refreshSize = old.sizeSource === 'fallback' || old.sizeSource === 'viewport' && fresh.sizeSource === 'viewport';
+        members[id] = { ...old,
+          ...(!draft.frozen && old.membershipSource === 'automatic' && event.roster[id]?.online ? { included: true } : {}),
+          ...(refreshSize ? { size: fresh.size, sizeSource: fresh.sizeSource } : {}) };
       }
       return JSON.stringify(members) === JSON.stringify(draft.members) ? draft : { ...draft, members };
     }

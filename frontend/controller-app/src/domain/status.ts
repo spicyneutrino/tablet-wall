@@ -31,9 +31,9 @@ export function tabletState(config: Config, id: string, nowMono: number): Tablet
   const image = content.type === "image";
   const subject = shownSubject(content);
   const result = (status: string, text: string, showing = false): TabletState => ({ status, text, showing, online: !!device && device.online === true });
-  if (!slot) return result("unplaced", "No placement");
-  if (!device) return result("unknown", "Missing tablet · spot reserved");
+  if (!slot) return result("unplaced", device?.online === false ? "Offline · no placement" : "No placement");
   if (slot.participating === false) return result("excluded", "Excluded from show");
+  if (!device) return result("unknown", "Missing tablet · spot reserved");
   if (!device.online) return result("offline", "Offline · spot reserved");
   const mapping = device.mapping || {};
   if (mapping.state && mapping.state !== "ready") return result(mapping.state, mapping.reason || mapping.state.replaceAll("_", " "));

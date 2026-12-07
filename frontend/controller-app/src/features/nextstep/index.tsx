@@ -32,25 +32,23 @@ function cardFor(step: Step, lastSeen: string | null, now: number): Card {
     case 'tablet-offline': {
       const age = offlineDuration(lastSeen, now);
       return { tone: 'warn', Icon: TriangleAlert, title: `Next step: bring ${step.tablet.name} back`, alert: true,
-        body: [<>{age ? <>Offline for <time data-report-time dateTime={lastSeen ?? undefined}>{age}</time>. Wake it</> : 'Wake the tablet'} and it reconnects by itself. Its place on the wall is reserved.</>,
-          ...(step.candidate ? [`A new tablet, ${step.candidate.name}, joined. If it replaces ${step.tablet.name}, review the replacement.`] : [])] };
+        body: [<>{age ? <>Offline for <time data-report-time dateTime={lastSeen ?? undefined}>{age}</time>. Wake it</> : 'Wake the tablet'} and it reconnects by itself. {step.placement === 'reserved'
+          ? 'Its place on the wall is reserved.' : 'It has no place on the wall yet.'}</>,
+          ...(step.placement === 'reserved' && step.candidate ? [`A new tablet, ${step.candidate.name}, joined. If it replaces ${step.tablet.name}, review the replacement.`] : [])] };
     }
     case 'wrong-content': return { tone: 'err', Icon: TriangleAlert, title: `Next step: get ${step.tablet.name} showing again`, alert: true,
-      body: ['It is not showing the wall image. Open it to try again, or measure it again if its screen changed.'] };
-    case 'replacement': return { tone: 'warn', Icon: Replace, title: `Next step: replace ${step.previous.name}`, alert: true,
-      body: [`A new tablet, ${step.candidate.name}, joined. If it replaces ${step.previous.name}, put it in ${step.previous.name}’s place.`] };
+      body: [step.reason ?? 'It is not showing the wall image. Open it to try again, or measure it again if its screen changed.'] };
     case 'add-tablet': return { tone: 'info', Icon: TabletSmartphone, title: 'Next step: add your first tablet', alert: false,
       body: ['On each tablet, open this address in the browser or scan the code.'] };
     case 'arrange': return { tone: 'info', Icon: LayoutGrid, title: 'Next step: arrange the tablets', alert: false,
-      body: ['Tablets have joined. Place each one on the wall so it knows where it belongs.'] };
+      body: ['Place the connected tablets that still need a spot on the wall.'] };
     case 'show-image': return { tone: 'info', Icon: ImagesIcon, title: 'Next step: show an image', alert: false,
       body: ['The wall is arranged. Pick an image and show it on the tablets.'] };
   }
 }
 
 function showTablet(store: WallStoreApi, id: DeviceId) {
-  store.setState(state => ({ ui: { ...state.ui, selected: id, drill: null } }));
-  document.getElementById(`tablet-row-${id}`)?.focus();
+  store.setState(state => ({ ui: { ...state.ui, selected: id, drill: id } }));
 }
 
 function reviewChanges() {
@@ -90,7 +88,7 @@ export default function NextStep() {
 
   if (!step) return null;
   const offlineId = step.kind === 'tablet-offline' ? step.tablet.deviceId : null;
-  const candidate = step.kind === 'tablet-offline' ? step.candidate : undefined;
+  const candidate = step.kind === 'tablet-offline' && step.placement === 'reserved' ? step.candidate : undefined;
   const card = cardFor(step, offlineId ? state.server.roster[offlineId]?.last_seen ?? null : null, now);
   const { Icon } = card;
   function refresh() {
@@ -129,17 +127,18 @@ export default function NextStep() {
       {step.kind === 'uncertain' ? <Button variant="secondary" onClick={refresh}><RefreshCw aria-hidden="true" />Refresh</Button> : null}
       {step.kind === 'unreachable' ? <Button variant="secondary" onClick={refresh}><RefreshCw aria-hidden="true" />Try now</Button> : null}
       {step.kind === 'conflict' ? <Button variant="secondary" onClick={reviewChanges}>Review changes</Button> : null}
-      {step.kind === 'tablet-offline' || step.kind === 'wrong-content' ? <Button variant="secondary" onClick={() => showTablet(store, step.tablet.deviceId)}>
+      {step.kind === 'tablet-offline' || step.kind === 'wrong-content' ? <Button variant="secondary" aria-haspopup="dialog" onClick={() => showTablet(store, step.tablet.deviceId)}>
         <MonitorSmartphone aria-hidden="true" />Show tablet</Button> : null}
       {step.kind === 'tablet-offline' && candidate ? <Button variant="secondary" onClick={() => showTablet(store, candidate.deviceId)}>
         <Replace aria-hidden="true" />Review replacement</Button> : null}
-      {step.kind === 'replacement' ? <Button variant="secondary" onClick={() => showTablet(store, step.candidate.deviceId)}>
-        <Replace aria-hidden="true" />Review replacement</Button> : null}
       {step.kind === 'arrange'
-        ? <Button variant="secondary" onClick={() => store.setState(value => ({ ui: { ...value.ui, source: 'layouts' } }))}>
+        ? <Button variant="secondary" aria-haspopup="dialog" onClick={event => {
+          event.currentTarget.focus();
+          showTablet(store, step.tablet.deviceId);
+        }}>
           <LayoutGrid aria-hidden="true" />Arrange tablets</Button> : null}
       {step.kind === 'show-image'
-        ? <Button variant="secondary" onClick={() => store.setState(value => ({ ui: { ...value.ui, source: 'images' } }))}>
+        ? <Button variant="secondary" onClick={() => store.setState(value => ({ ui: { ...value.ui, source: 'images', editLayout: false } }))}>
           <ImagesIcon aria-hidden="true" />Choose an image</Button> : null}
     </div> : null}
     {refreshError ? <p className="t-caption" aria-live="polite">{refreshError}</p> : null}

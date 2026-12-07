@@ -47,7 +47,7 @@ test('A5 Saved arrangements (logical and physical, invalid entries listed): prev
     } finally { database.close(); }
 
     await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
-    await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await page.getByRole('button', { name: 'Tablets', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Grid two', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Desk', exact: true })).toBeVisible();
     const broken = page.getByRole('button', { name: 'Broken', exact: true });

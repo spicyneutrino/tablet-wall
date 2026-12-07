@@ -427,9 +427,11 @@ _active_connection: ContextVar[tuple[str, sqlite3.Connection] | None] = ContextV
 
 
 @contextmanager
-def transaction() -> Iterator[None]:
+def transaction(*, immediate: bool = False) -> Iterator[None]:
     """Commit synchronous persistence calls together. The body must not await."""
     with _connection() as connection:
+        if immediate:
+            connection.execute("BEGIN IMMEDIATE")
         token = _active_connection.set((db_path(), connection))
         try:
             yield
@@ -537,6 +539,18 @@ def _validate_scene_content(content: Any, where: str) -> None:
         background = content["background"]
         if not isinstance(background, str) or re.fullmatch(r"#[0-9a-f]{6}", background) is None:
             raise SchemaError(f"{where} has scene content with an invalid background")
+    if "transform" in content:
+        from tabletwall.geometry import ImagePlacement
+
+        try:
+            ImagePlacement.model_validate(content["transform"])
+        except ValueError as exc:
+            raise SchemaError(f"{where} has scene content with an invalid transform") from exc
+    if "testPattern" in content:
+        from tabletwall.test_pattern import valid_source
+
+        if not valid_source(content["testPattern"]):
+            raise SchemaError(f"{where} has scene content with an invalid test pattern")
 
 
 def _validate_logical_layout(layout: dict[str, Any], where: str) -> None:
@@ -881,6 +895,27 @@ def save_meta(key: str, value: Any) -> None:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, document),
         )
+
+
+_REMOVED_LIBRARY_IMAGES_KEY = "removed_library_images.v1"
+
+
+def load_removed_library_images() -> list[str]:
+    return load_meta(_REMOVED_LIBRARY_IMAGES_KEY) or []
+
+
+def remove_library_image(asset_id: str) -> None:
+    with transaction(immediate=True):
+        removed = set(load_removed_library_images())
+        if asset_id not in removed:
+            save_meta(_REMOVED_LIBRARY_IMAGES_KEY, sorted(removed | {asset_id}))
+
+
+def restore_library_image(asset_id: str) -> None:
+    """Clear a removal marker inside the image publication transaction."""
+    removed = load_removed_library_images()
+    if asset_id in removed:
+        save_meta(_REMOVED_LIBRARY_IMAGES_KEY, [entry for entry in removed if entry != asset_id])
 
 
 _DEVICE_ROSTER_KEY = "device_roster.v1"

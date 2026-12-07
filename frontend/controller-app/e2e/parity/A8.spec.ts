@@ -15,7 +15,7 @@ test('A8 Grid membership: an intentional exclusion and a manually entered size s
   await guard(page);
   const sent = writes(page);
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
-  await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   await page.getByRole('button', { name: 'New grid…', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Build grid', exact: true });
   const sizedRow = sheet.locator(`[data-grid-device="${sized.id}"]`);
@@ -39,7 +39,7 @@ test('A8 Grid membership: an intentional exclusion and a manually entered size s
   await expect(sizedRow.getByLabel(/^Width for /)).toBeFocused();
   await expect(sizedRow.getByLabel(/^Width for /)).toHaveValue('123');
   await expect(sizedRow.getByLabel(/^Height for /)).toHaveValue('45');
-  await expect(sizedRow.locator('summary')).toHaveText('123 × 45 logical units · operator');
+  await expect(sizedRow.locator('summary')).toHaveText('123 × 45 canvas units · operator');
   await expect(excludedRow.getByRole('button', { name: /^Include / })).toBeVisible();
   await expect(excludedRow.getByRole('switch', { name: /^Release / })).toBeChecked();
   const late = (await tablets(1, { ids: [identities[2]!.id], viewport: { width: 400, height: 400 } }))[0]!;
@@ -47,8 +47,9 @@ test('A8 Grid membership: an intentional exclusion and a manually entered size s
   await expect(lateRow.getByRole('button', { name: /^Include / })).toBeVisible();
   await expect(sheet.locator('[data-grid-device] button[aria-label^="Exclude "]')).toHaveCount(1);
   await sheet.getByRole('button', { name: 'Keep inputs and close' }).click();
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
   await page.getByRole('tab', { name: 'Images', exact: true }).click();
-  await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   await page.getByRole('button', { name: 'Edit grid…', exact: true }).click();
   await sizedRow.locator('summary').click();
   await expect(sizedRow.getByLabel(/^Width for /)).toHaveValue('123');

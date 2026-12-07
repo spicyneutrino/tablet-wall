@@ -11,20 +11,20 @@ test('A2 A refused grid (capacity, changed connection or viewport) shows the rea
   await guard(page, { allow: [/\/api\/v3\/grid$/] });
   const sent = writes(page);
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
-  await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   await page.getByRole('button', { name: 'New grid…', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Build grid', exact: true });
   await sheet.getByLabel('Columns', { exact: true }).fill('1');
   await sheet.getByLabel('Rows', { exact: true }).fill('2');
   await sheet.getByRole('switch', { name: 'Allow empty trailing cells' }).uncheck();
   await sheet.getByRole('button', { name: 'Preview grid', exact: true }).click();
-  await expect(sheet.getByRole('alert')).toHaveText(/Select exactly 2 tablets/);
+  await expect(sheet.getByRole('alert')).toHaveText('Too many tablets for this grid (capacity 2). Deselect tablets or add rows or columns.');
   await expect(sheet.getByRole('alert')).toBeFocused();
   await expect(sheet.getByLabel('Columns', { exact: true })).toHaveValue('1');
   await expect(sheet.getByLabel('Rows', { exact: true })).toHaveValue('2');
   expect(sent).toEqual([]);
   await sheet.getByLabel('Rows', { exact: true }).fill('3');
-  await sheet.getByLabel('Gap (logical units)', { exact: true }).fill('7');
+  await sheet.getByLabel('Gap (canvas units)', { exact: true }).fill('7');
   const original = ConfigSchema.parse(await api.config()).layout;
   const tablet = fleet[0]!;
   const deviceId = DeviceIdSchema.parse(tablet.id);
@@ -54,7 +54,7 @@ test('A2 A refused grid (capacity, changed connection or viewport) shows the rea
     await page.getByRole('button', { name: 'Edit grid', exact: true }).click();
     await expect(sheet.getByLabel('Rows', { exact: true })).toHaveValue('3');
     await expect(sheet.getByLabel('Columns', { exact: true })).toHaveValue('1');
-    await expect(sheet.getByLabel('Gap (logical units)', { exact: true })).toHaveValue('7');
+    await expect(sheet.getByLabel('Gap (canvas units)', { exact: true })).toHaveValue('7');
     expect(await sheet.locator('[data-grid-device] button[aria-label^="Exclude "]').count()).toBe(3);
   }
   await sheet.getByRole('button', { name: 'Preview grid', exact: true }).click();

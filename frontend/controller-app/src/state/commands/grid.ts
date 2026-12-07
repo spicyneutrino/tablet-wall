@@ -4,13 +4,13 @@ import { DeviceIdSchema } from '../../api/devices';
 import { GridCommandSchema, GridPreviewSchema } from '../../api/grid';
 import type { GridCommand } from '../../api/grid';
 import { paths } from '../../api/paths';
-import { command, membership } from '../../domain/gridCommand';
+import { command, defaultGridSize, gridReferenceSize, membership } from '../../domain/gridCommand';
 import type { Member } from '../../domain/gridCommand';
 import type { Session } from '../../session/session';
 import { createGrid, gridReducer } from '../drafts/grid';
 import type { GridDraft } from '../drafts/grid';
 import type { WallStoreApi } from '../store';
-import { previewGrid } from './run';
+import { preserveContentDraft, previewGrid } from './run';
 
 export function observeGrid(store: WallStoreApi) {
   const { server, grid } = store.getState();
@@ -49,12 +49,15 @@ export function changeGrid(store: WallStoreApi, patch: Partial<GridCommand>, mem
 }
 
 export function includeInGrid(store: WallStoreApi, id: string, included: boolean) {
-  const grid = store.getState().grid;
+  const { grid, server } = store.getState();
   const member = grid?.members[id];
   if (!grid || !member) return;
   const ids = grid.command.device_ids.filter(key => key !== id);
   if (included) ids.push(DeviceIdSchema.parse(id));
-  changeGrid(store, { device_ids: ids }, { ...grid.members, [id]: { ...member, included, membershipSource: 'operator' } });
+  const device = server.roster[id];
+  const defaults = included && member.membershipSource === 'automatic' && member.sizeSource === 'fallback' && server.config && device
+    ? defaultGridSize(gridReferenceSize(server.config.layout), { online: device.online, viewport: device.viewport ?? undefined }) : undefined;
+  changeGrid(store, { device_ids: ids }, { ...grid.members, [id]: { ...member, ...defaults, included, membershipSource: 'operator' } });
 }
 
 export function sizeInGrid(store: WallStoreApi, id: string, dimension: 'w' | 'h', value: number) {
@@ -121,8 +124,9 @@ export function gridOutdated(grid: GridDraft, etag: ConfigEtag | null) {
 }
 
 export async function applyGrid(store: WallStoreApi, session: Session) {
-  const draft = store.getState().grid;
-  if (!draft?.preview || draft.stale || draft.preview.base_etag !== store.getState().server.etag) {
+  const before = store.getState();
+  const draft = before.grid;
+  if (!draft?.preview || draft.stale || draft.preview.base_etag !== before.server.etag) {
     return { kind: 'rejected' as const, status: 409, message: 'Rebuild preview before applying this grid.' };
   }
   const version = draft.version, base = draft.preview.base_etag;
@@ -130,6 +134,7 @@ export async function applyGrid(store: WallStoreApi, session: Session) {
   const outcome = await session.request('POST', paths.grid, body, { ifMatch: base, parse: ConfigSchema });
   const current = store.getState();
   if (outcome.kind === 'ok') {
+    preserveContentDraft(store, before, outcome.commandEtag ?? outcome.value.etag);
     if (current.grid?.version === version) store.setState({ grid: null });
     return outcome;
   }

@@ -1,5 +1,6 @@
 import { CircleCheck, Replace } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { entries } from '../../domain/layout';
 import { disabledWhen, replacementPair, unsavedBlock, wallBlock } from '../../state/commands/lifecycle';
 import type { Pair } from '../../state/commands/lifecycle';
 import { useWallStore } from '../../state/hooks';
@@ -27,6 +28,7 @@ export default function ReplacementOffer() {
   }, [notice]);
   const pair = loading || unreachable || firstRun ? null : replacementPair(config, server.roster);
   const model = pair ? tablets.find(tablet => tablet.id === pair.newId)?.model : undefined;
+  const reserved = pair && !!entries(config?.layout)[pair.oldId];
   const block = pair ? wallBlock(server) || unsavedBlock(forms, [pair.newId, pair.oldId]) : '';
   return <>
     {notice ? <div className="note note-ok" role="status" tabIndex={-1} ref={noticeRef}>
@@ -40,11 +42,13 @@ export default function ReplacementOffer() {
     {pair ? <section className="note note-info" aria-labelledby="replacement-offer-title">
       <h3 className="note-title" id="replacement-offer-title"><Replace aria-hidden="true" />
         {model && model !== 'Model not set' ? `A new ${model} joined` : 'A new tablet joined'}</h3>
-      <p className="t-body">{nameOf(pair.newId)} is online and not on the wall. If it replaces {nameOf(pair.oldId)}, put it in {nameOf(pair.oldId)}’s place.
+      <p className="t-body">{nameOf(pair.newId)} is online and not on the wall. {reserved
+        ? `If it replaces ${nameOf(pair.oldId)}, put it in ${nameOf(pair.oldId)}’s place.`
+        : `If it replaces ${nameOf(pair.oldId)}, you can transfer that tablet’s identity.`}
         You review everything before anything changes.</p>
       <Button variant="secondary" className="justify-self-start"
         {...disabledWhen(block)} onClick={() => { setTarget(pair); setOpen(true); }}>
-        <Replace aria-hidden="true" />Use the new tablet here</Button>
+        <Replace aria-hidden="true" />{reserved ? 'Use the new tablet here' : 'Review identity transfer'}</Button>
     </section> : null}
     {target ? <ReplaceDialog newId={target.newId} oldId={target.oldId} open={open} onOpenChange={setOpen} /> : null}
   </>;

@@ -90,7 +90,7 @@ it('finishing a change keeps the notice, picks a tablet that exists and drops th
   const store = createWallStore(0);
   store.setState(state => ({ ui: { ...state.ui, selected: A, drill: A, batch: [A, B] } }));
   finishLifecycle(store, { notice: 'Done.', select: B, gone: [A] });
-  expect(store.getState().ui).toMatchObject({ lifecycleNotice: 'Done.', selected: B, drill: B, batch: [B] });
+  expect(store.getState().ui).toMatchObject({ lifecycleNotice: 'Done.', selected: B, drill: null, batch: [B] });
   finishLifecycle(store, { notice: 'Gone.', select: null, gone: [B] });
   expect(store.getState().ui).toMatchObject({ selected: null, drill: null, batch: [] });
 });

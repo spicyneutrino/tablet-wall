@@ -26,7 +26,7 @@ import { loadPreviousContent, savePreviousContent } from './previousContentStora
 export type WallStore = {
   server: ServerState;
   clock: { nowMono: number };
-  ui: { selected: DeviceId | null; source: 'images' | 'saved' | 'layouts' | 'tests'; editLayout: boolean; gridBuilderOpen: boolean;
+  ui: { selected: DeviceId | null; source: 'images' | 'saved' | 'tests'; editLayout: boolean; gridBuilderOpen: boolean;
     drill: DeviceId | null; measureStep: 'model' | 'profile' | 'calibration' | 'ruler' | null; serverOpen: boolean;
     activeImageUnavailableId: string | null; testPattern: 'grid' | 'black' | null;
     batchMode: boolean; batch: DeviceId[]; lifecycleNotice: string | null };

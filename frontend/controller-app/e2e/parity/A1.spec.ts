@@ -12,7 +12,7 @@ test('A1 Grid preview then apply for 1×3, 2×3, 3×2, 2×2 with a trailing hole
   await guard(page);
   const sent = writes(page);
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
-  await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Build grid', exact: true });
   const colors = [[224, 48, 64], [32, 160, 224], [40, 190, 90], [220, 170, 20], [180, 60, 200], [20, 180, 180]];
   for (const [caseIndex, shape] of [

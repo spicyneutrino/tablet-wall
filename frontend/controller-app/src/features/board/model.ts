@@ -31,7 +31,8 @@ export function boardView(server: ServerState, nowMono: number) {
   }).sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.id.localeCompare(b.id));
   const counts = projected ? aggregate(projected, nowMono) : { showing: 0, total: 0 };
   const showing = unavailable ? 0 : counts.showing;
-  return { tablets, showing, total: counts.total, summary: `${showing} of ${counts.total} showing` };
+  return { tablets, showing, total: counts.total,
+    summary: counts.total ? `${showing} of ${counts.total} showing` : 'No tablets on the wall' };
 }
 
 export function reportAge(lastSeen: string | null, now: number) {
@@ -61,10 +62,11 @@ const SEVERE = new Set(['failed', 'blocked', 'hidden', 'unsupported', 'unsupport
   'invalid_mapping', 'stale_calibration', 'needs_calibration', 'needs_profile', 'missing_profile',
   'missing_calibration', 'stale', 'offline', 'unknown']);
 
-export function primaryProblem<T extends { attention: boolean; status: string; battery: string | null }>(
+export function primaryProblem<T extends { attention: boolean; status: string; online: boolean; battery: string | null }>(
   tablets: T[],
 ): T | null {
   return tablets.find(tablet => tablet.attention && SEVERE.has(tablet.status))
+    ?? tablets.find(tablet => tablet.status === 'unplaced' && !tablet.online)
     ?? tablets.find(tablet => tablet.battery !== null)
     ?? tablets.find(tablet => tablet.attention)
     ?? null;

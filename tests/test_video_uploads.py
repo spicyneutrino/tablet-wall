@@ -102,6 +102,9 @@ def test_upload_publishes_a_video_descriptor_that_matches_the_contract(operator,
             descriptor["poster"]["width"], descriptor["poster"]["height"],
         )
 
+        retried = post_video(client, source, name="intro.mp4")
+        assert retried.status_code == 201, retried.text
+        assert retried.json()["asset"] == descriptor
         library = client.get("/media").json()["assets"]
         assert [entry["asset_id"] for entry in library] == [descriptor["asset_id"]]
         assert library[0] == descriptor

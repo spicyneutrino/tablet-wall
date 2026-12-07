@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import { DeviceIdSchema } from '../api/devices';
 import { LayoutSchema } from '../api/layouts';
 import type { Scene } from '../api/scene';
+import type { GuideGrid } from '../domain/layout';
 import { createWallStore } from '../state/store';
 import { createArrangement } from '../state/drafts/arrangement';
 import { canEditStage, useStageGesture } from '../stage/useStageGesture';
@@ -49,6 +50,7 @@ export default function EditableStageFixture({ fixture, content }: { fixture: Wa
   const [store] = useState(() => createFixtureStore(fixture));
   const [snap, setSnap] = useState(true);
   const [step, setStep] = useState(1);
+  const [guides, setGuides] = useState<GuideGrid>('off');
   const rootRef = useRef<HTMLElement>(null);
   const arrangement = useStore(store, state => state.arrangement)!;
   const selected = useStore(store, state => state.ui.selected);
@@ -61,7 +63,7 @@ export default function EditableStageFixture({ fixture, content }: { fixture: Wa
   const statuses = Object.fromEntries(ids.map((id, index): [string, WallStatus] =>
     [id, { status: 'preview', text: 'Local preview', label: labelFor(id), number: index + 1 }]));
   const profileFor = () => fixture.profile;
-  const gesture = useStageGesture({ store, rootRef, profileFor, step, snap, labelFor });
+  const gesture = useStageGesture({ store, rootRef, profileFor, step, snap, guides, labelFor });
   const shown = editing ? layout : base;
   const slot = selected && layout.kind === 'physical' ? layout.slots[selected] : null;
   const placement = selected && layout.kind === 'logical' ? layout.placements[selected] : null;
@@ -79,12 +81,16 @@ export default function EditableStageFixture({ fixture, content }: { fixture: Wa
       }}>{walls.map(wall => <option key={wall.name}>{wall.name}</option>)}</select></label>
       <button type="button" aria-pressed={editing} onClick={() => store.setState(state => ({ ui: { ...state.ui, editLayout: !state.ui.editLayout } }))}>Edit layout</button>
       <a href={`${location.pathname}?wall=${fixture.name}#stage-fixture`}>Read-only fixture</a>
+      <label>Reference grid <select value={guides} onChange={event => {
+        const value = event.target.value;
+        if (value === 'off' || value === 'squares' || value === 'wide') setGuides(value);
+      }}><option value="off">Off</option><option value="squares">Square grid</option><option value="wide">16 × 9 grid</option></select></label>
     </nav>
     <section ref={rootRef} onKeyDown={gesture.onKeyDown} aria-label="Layout editor" className="grid min-w-0 gap-4">
-      <div data-stage="preview" className="relative grid min-h-0 w-full grid-cols-[minmax(0,1fr)]"
+      <div data-stage="preview" className="editable-stage-fixture relative grid min-h-0 w-full grid-cols-[minmax(0,1fr)]"
         style={{ aspectRatio: '16 / 9', maxBlockSize: '70dvh' }}>
         <WallSvg layout={shown} profileFor={profileFor} content={content} statuses={statuses}
-          selected={editable ? undefined : selected ?? undefined} interactive={editable} />
+          selected={editable ? undefined : selected ?? undefined} interactive={editable} workspace={guides === 'off' ? undefined : { guides, opacity: 1 }} />
         <EditOverlay store={store} layout={shown} selected={selected} profileFor={profileFor} statuses={statuses}
           editable={editable} gesture={gesture} snap={snap} onSnapChange={setSnap} />
       </div>

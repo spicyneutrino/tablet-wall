@@ -49,8 +49,8 @@ test('T1 Rename (trimmed, at most 80 characters), model assignment, Identify, Re
 
   // A model choice saves with one PUT and shows its result inline.
   const model = page.getByLabel('Model', { exact: true });
-  await expect(model.locator('option')).toHaveCount(4);
-  await expect(model.locator('option')).toContainText(['Choose a model or manual measurements', 'Manual measurements', 'Google Pixel C']);
+  await expect(model.locator('option')).toHaveText(['Choose a model or manual measurements', 'Manual measurements',
+    'Google Pixel C', 'iPad Air 2', 'iPad Pro 9.7-inch']);
   const modelGuard = (await api.config()).etag;
   await model.selectOption('google-pixel-c');
   await page.getByRole('button', { name: 'Save model', exact: true }).click();

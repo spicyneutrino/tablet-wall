@@ -53,22 +53,24 @@ test('X9 At most one primary-styled button is visible per view, with or without 
   await expect(page.locator('[data-stage="preview"] [data-selected="true"]')).toHaveCount(1);
   await count('selected');
 
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await count('arrange');
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
 
+  await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
   await page.getByRole('button', { name: 'Measure…', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Measure Tablet/ })).toBeVisible();
   await count('measure');
   await page.locator('.measure-back').click();
+  await page.getByRole('button', { name: /^Close Tablet/ }).click();
 
   await page.getByRole('button', { name: secondName, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Show on wall', exact: true })).toBeEnabled();
   await count('image draft');
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   const body = page.locator('[data-edit-overlay]').locator(`[data-edit-id="${fleet[0]!.id}"][role="button"]`).first();
   await body.focus();
   await page.keyboard.press('ArrowRight');

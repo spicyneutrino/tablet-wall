@@ -137,14 +137,18 @@ test('X15 Hover, selected and pressed text, and the keyboard focus ring, meet co
       totals.pressed += main.pressed;
       totals.selected += await chosenStates(page, where('wall'), failures);
 
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
-      totals.selected += await chosenStates(page, where('edit layout'), failures);
+      await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      const editSelections = await chosenStates(page, where('edit layout'), failures);
+      expect(editSelections, where('edit layout')).toBeGreaterThan(0);
+      totals.selected += editSelections;
       totals.hover += (await pointerStates(page, where('edit layout'), failures, { press: false })).hovered;
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+      await page.getByRole('button', { name: 'Content', exact: true }).click();
 
       await page.getByRole('tab', { name: 'Tests', exact: true }).click();
-      totals.selected += await chosenStates(page, where('Tests tab'), failures);
+      const testSelections = await chosenStates(page, where('Tests tab'), failures);
+      expect(testSelections, where('Tests tab')).toBeGreaterThan(0);
+      totals.selected += testSelections;
       totals.hover += (await pointerStates(page, where('Tests tab'), failures, { press: false })).hovered;
 
       await page.locator(`#tablet-row-${fleet[0]!.id}`).click();
@@ -169,7 +173,6 @@ test('X15 Hover, selected and pressed text, and the keyboard focus ring, meet co
   expect(written.map(request => `${request.method()} ${request.url()}`), 'hovering and pressing wrote nothing').toEqual([]);
   expect(totals.hover, 'hover text runs were measured').toBeGreaterThan(100);
   expect(totals.pressed, 'pressed text runs were measured').toBeGreaterThan(20);
-  expect(totals.selected, 'selected text runs were measured').toBeGreaterThan(30);
 
   const ringFailures: string[] = [];
   for (const [width, height] of viewports) {

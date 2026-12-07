@@ -18,8 +18,10 @@ function Monitor() {
 
 export function useAppliedContentName(content: Parameters<typeof contentName>[0]) {
   const { images } = useImages();
-  return contentName(content?.type === 'image'
-    ? { ...content, name: images.find(image => image.id === content.asset)?.name ?? content.name } : content);
+  if (content?.type !== 'image') return contentName(content);
+  if (content.available === false) return 'Image unavailable';
+  const image = images.find(image => image.id === content.asset);
+  return contentName(image ? { ...content, name: image.name, intrinsicWidth: image.width, intrinsicHeight: image.height } : content);
 }
 
 export default function OnWall() {
@@ -28,7 +30,7 @@ export default function OnWall() {
   return <section className="desktop-onwall" aria-label="On wall">
     <div className="monitor-label"><Tally kind="live" />
       <span className="t-caption monitor-description">{loading ? null : firstRun ? 'Nothing yet' : unreachable ? <>Unknown since <time data-report-time dateTime={lastReport?.dateTime}>{lastReport?.label ?? 'the last report'}</time></>
-        : server.uncertain ? <NotConfirmed /> : config?.scene.content.type === 'image' && config.scene.content.available === false ? 'Image unavailable' : name}</span>
+        : server.uncertain ? <NotConfirmed /> : name}</span>
     </div>
     <Monitor />
   </section>;
@@ -43,7 +45,7 @@ export function MobileOnWall({ expanded, onExpandedChange }: { expanded: boolean
       {loading ? <span className="skel live-line-skeleton" aria-label="Loading wall status" role="img" />
         : <span className="t-body t-muted monitor-description">{firstRun ? 'Nothing yet'
           : unreachable ? <>Unknown since <time data-report-time dateTime={lastReport?.dateTime}>{lastReport?.label ?? 'the last report'}</time></>
-            : server.uncertain ? <NotConfirmed /> : config?.scene.content.type === 'image' && config.scene.content.available === false ? 'Image unavailable' : name}</span>}
+          : server.uncertain ? <NotConfirmed /> : name}</span>}
       {!loading && !firstRun ? <Button variant="ghost" size="sm" aria-expanded={expanded} aria-controls={id}
         onClick={() => onExpandedChange(!expanded)}>{expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
         {expanded ? 'Hide' : 'View'}</Button> : null}

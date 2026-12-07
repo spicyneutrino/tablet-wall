@@ -68,7 +68,7 @@ def snapshots(valid_layout: Any, valid_scene: Any) -> dict[str, Any]:
 
 
 def durable_etag(payload: dict[str, Any]) -> str:
-    durable = deepcopy({key: value for key, value in payload.items() if key not in ("runtime", "etag")})
+    durable = deepcopy({key: value for key, value in payload.items() if key not in ("runtime", "etag", "grid_layout_key")})
     for key in ("available", "name", "url"):
         durable["scene"]["content"].pop(key, None)
     durable["measurement_histories"] = displays.histories()

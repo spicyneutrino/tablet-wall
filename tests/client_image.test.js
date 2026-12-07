@@ -411,6 +411,7 @@ function createHarness(opts = {}) {
     }
 
     const identify = makeElement("div"); identify.setAttribute("id", "identify"); identify.hidden = true;
+    const colourTest = makeElement("div"); colourTest.setAttribute("id", "colour-test"); colourTest.hidden = true;
     const identifyNumber = makeElement("span"); identifyNumber.setAttribute("id", "identify-number");
     const identifyLabel = makeElement("span"); identifyLabel.setAttribute("id", "identify-label");
     const authLogin = makeElement("a"); authLogin.setAttribute("id", "auth-login"); authLogin.hidden = true;

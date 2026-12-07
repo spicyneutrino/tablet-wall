@@ -20,6 +20,7 @@ import re
 import shutil
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict
 from contextlib import asynccontextmanager
@@ -372,6 +373,7 @@ class SceneContent(BaseModel):
     asset: str | None = None
     fit: str | None = None
     background: str | None = None
+    transform: geometry.ImagePlacement | None = None
 
     model_config = ConfigDict(extra="forbid")
 
@@ -414,8 +416,8 @@ class SceneContent(BaseModel):
                 # Resolved here so the scene is persisted with the fit it
                 # will actually be rendered with, never an implied one.
                 self.fit = DEFAULT_FIT
-        elif self.asset is not None or self.fit is not None or "background" in self.model_fields_set:
-            raise ValueError(f"{self.type} content takes no asset, fit, or background")
+        elif self.asset is not None or self.fit is not None or {"background", "transform"} & self.model_fields_set:
+            raise ValueError(f"{self.type} content takes no image options")
         return self
 
 
@@ -502,7 +504,9 @@ class WallPackCommand(BaseModel):
 
 
 def _commit_wall(
-    change: Callable[[dict[str, Any]], None], *, backup_layout_name: str | None = None
+    change: Callable[[dict[str, Any]], None], *,
+    backup_layout_name: str | None = None,
+    validate: Callable[[dict[str, Any]], None] | None = None,
 ) -> None:
     """Persist a wall change, and only then let it into memory.
 
@@ -525,6 +529,8 @@ def _commit_wall(
         _fit_wall_layout(proposed["layout"])
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    if validate is not None:
+        validate(proposed)
     proposed["revision"] += 1
     with persist.transaction():
         if backup_layout_name is not None:
@@ -626,8 +632,15 @@ def _valid_saved_content(saved: Any) -> bool:
     if kind in ("color", "calibration"):
         return set(saved) == {"type"}
     required = {"type", "asset", "intrinsicWidth", "intrinsicHeight"}
-    if kind != "image" or not required <= set(saved) or set(saved) - required - {"fit", "background"}:
+    if kind != "image" or not required <= set(saved) or set(saved) - required - {"fit", "background", "transform", "testPattern"}:
         return False
+    if "testPattern" in saved and not test_pattern.valid_source(saved["testPattern"]):
+        return False
+    if "transform" in saved:
+        try:
+            geometry.ImagePlacement.model_validate(saved["transform"])
+        except ValueError:
+            return False
     return (
         isinstance(saved["asset"], str) and _is_asset_id(saved["asset"])
         and saved.get("fit", "cover") in SUPPORTED_FITS
@@ -1257,10 +1270,7 @@ async def put_scene(update: SceneUpdate):
     # ``PUT /wall`` above.
     scene_content = await _resolve_scene_content(update.content)
 
-    def apply(target: dict[str, Any]) -> None:
-        target["scene"]["content"] = scene_content
-
-    _commit_wall(apply)
+    _commit_scene_content(scene_content, update.content.transform)
     await _broadcast_wall()
     return _wall_state()
 
@@ -1596,10 +1606,9 @@ async def recall_saved_scene(name: str):
     if not _valid_saved_content(saved):
         raise HTTPException(status_code=409, detail="Saved scene is invalid; active wall unchanged")
 
-    def apply(target: dict[str, Any]) -> None:
-        target["scene"]["content"] = deepcopy(saved)
+    placement = geometry.ImagePlacement.model_validate(saved["transform"]) if "transform" in saved else None
 
-    _commit_wall(apply)
+    _commit_scene_content(saved, placement)
     await _broadcast_wall()
     return _wall_state()
 
@@ -1782,13 +1791,15 @@ async def upload_image(
 
 @app.get("/media")
 def get_media(request: Request):
-    """The operator's managed-image library, newest first."""
+    """Managed media and the library's hidden image IDs."""
     try:
         media.admit_library(request)
     except media.StoreError as error:
         return _store_error(error)
+    removed = persist.load_removed_library_images()
     return JSONResponse(
-        content={"assets": media.list_assets(), "pipeline_version": PIPELINE_VERSION},
+        content={"assets": media.list_assets(), "pipeline_version": PIPELINE_VERSION,
+                 **({"removed": removed} if removed else {})},
         headers={"Cache-Control": "no-store"},
     )
 
@@ -1915,6 +1926,8 @@ def _config_payload() -> dict[str, Any]:
         payload["scene"]["content"].setdefault("background", "#0b1120")
         payload["scene"]["content"]["available"] = operability.asset_available(
             payload["scene"]["content"]["asset"])
+        if payload["scene"]["content"].get("testPattern", {}).get("kind") == "grid":
+            payload["grid_layout_key"] = _grid_layout_key(layout)
     payload["operator_state_version"] = 1
     payload["layout"].setdefault("sizing", {"mode": "fixed", "padding": 0})
     payload.setdefault("referenced_displays", [])
@@ -1971,16 +1984,30 @@ def get_images_v3(request: Request):
         media.admit_operator_read(request)
     except media.StoreError as error:
         return _store_error(error)
+    removed = persist.load_removed_library_images()
     return JSONResponse(
-        content={"images": operator_images.list_images()},
+        content={"images": operator_images.list_images(), **({"removed": removed} if removed else {})},
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.delete("/api/v3/images/{asset_id}")
+def remove_image_v3(asset_id: str, request: Request):
+    try:
+        media.admit_operator_read(request)
+    except media.StoreError as error:
+        return _store_error(error)
+    if not _is_asset_id(asset_id) or not any(image["id"] == asset_id for image in operator_images.list_images()):
+        raise HTTPException(status_code=404, detail="Image not found")
+    persist.remove_library_image(asset_id)
+    return {"removed": asset_id}
 
 
 async def _resolve_scene_content(content: SceneContent) -> dict[str, Any]:
     if content.type != "image":
         return {"type": content.type}
     assert content.asset is not None
+    pattern_source = None
     managed = await asyncio.to_thread(media.find_object, content.asset)
     if managed is not None:
         asset_id, width, height = managed["id"], managed["width"], managed["height"]
@@ -1989,14 +2016,42 @@ async def _resolve_scene_content(content: SceneContent) -> dict[str, Any]:
         if asset is None:
             raise HTTPException(status_code=422, detail="Unknown asset")
         asset_id, width, height = asset.id, asset.width, asset.height
+        pattern_source = _generated_pattern_source(asset)
     return {
         "type": "image",
         "asset": asset_id,
         "fit": content.fit,
         **({"background": content.background} if content.background is not None else {}),
+        **({"transform": content.transform.model_dump()} if content.transform is not None else {}),
         "intrinsicWidth": width,
         "intrinsicHeight": height,
+        **({"testPattern": pattern_source} if pattern_source is not None else {}),
     }
+
+
+def _validate_scene_position(
+    layout: dict[str, Any], content: dict[str, Any], placement: geometry.ImagePlacement | None
+) -> None:
+    if placement is None or placement.space != layouts.kind(layout):
+        return
+    if placement.space == "physical":
+        wall_bounds = layout["bounds"]
+        bounds = (wall_bounds["x"], wall_bounds["y"], wall_bounds["width"], wall_bounds["height"])
+    else:
+        bounds = (0, 0, layout["width"], layout["height"])
+    height = placement.width * content["intrinsicHeight"] / content["intrinsicWidth"]
+    if not geometry.image_intersects_wall(placement, height, bounds):
+        raise HTTPException(status_code=422, detail="The image is outside the wall. Move it back into view before showing it.")
+
+
+def _commit_scene_content(content: dict[str, Any], placement: geometry.ImagePlacement | None) -> None:
+    def apply(target: dict[str, Any]) -> None:
+        target["scene"]["content"] = deepcopy(content)
+
+    def validate(target: dict[str, Any]) -> None:
+        _validate_scene_position(target["layout"], content, placement)
+
+    _commit_wall(apply, validate=validate)
 
 
 @app.put("/api/v3/scene")
@@ -2006,10 +2061,7 @@ async def put_scene_v3(update: SceneUpdate, request: Request):
     # Resolution yields to other requests; fence the actual commit as well.
     _require_config_etag(request)
 
-    def apply(target: dict[str, Any]) -> None:
-        target["scene"]["content"] = scene_content
-
-    _commit_wall(apply)
+    _commit_scene_content(scene_content, update.content.transform)
     await _abort_playback("static scene selected")
     await _broadcast_wall()
     return await get_config_v3()
@@ -2565,7 +2617,7 @@ async def recall_scene_v3(name: str, request: Request):
         raise HTTPException(status_code=404, detail="Unknown scene")
     if not _valid_saved_content(saved):
         raise HTTPException(status_code=422, detail="Saved scene is invalid")
-    content = SceneContent(**{key: saved[key] for key in ("type", "asset", "fit", "background") if key in saved})
+    content = SceneContent(**{key: saved[key] for key in ("type", "asset", "fit", "background", "transform") if key in saved})
     return await put_scene_v3(SceneUpdate(content=content), request)
 
 
@@ -2574,12 +2626,30 @@ class TestPatternCommand(BaseModel):
     pattern: Literal["grid", "black"]
 
 
-def _publish_pattern(data: bytes) -> str:
+def _grid_layout_key(layout: dict[str, Any]) -> str | None:
+    if layouts.kind(layout) == "logical":
+        return test_pattern.grid_layout_key(logical_size=(layout["width"], layout["height"]))
+    return test_pattern.grid_layout_key(bounds=layout.get("bounds"))
+
+
+def _generated_pattern_source(asset: assets.Asset) -> dict[str, str] | None:
+    digest = asset.id.removeprefix("sha256:")
+    grid = re.fullmatch(rf"wall-pattern-grid-([0-9a-f]{{32}})-{digest}\.png", asset.name)
+    if grid:
+        return {"kind": "grid", "layoutKey": grid[1]}
+    if asset.width == asset.height == test_pattern.BLACK_SIZE_PX and asset.name == f"wall-pattern-{digest}.png":
+        return {"kind": "black"}
+    return None
+
+
+def _publish_pattern(data: bytes, grid_layout_key: str | None) -> str:
     """Publish immutable bytes into the existing curated store without following links."""
     directory = assets.asset_dir()
     os.makedirs(directory, exist_ok=True)
     directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    name = "wall-pattern-" + hashlib.sha256(data).hexdigest() + ".png"
+    digest = hashlib.sha256(data).hexdigest()
+    prefix = f"wall-pattern-grid-{grid_layout_key}-" if grid_layout_key else "wall-pattern-"
+    name = f"{prefix}{digest}.png"
     temporary = ".pattern-" + uuid.uuid4().hex
     try:
         fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory_fd)
@@ -2599,21 +2669,23 @@ def _publish_pattern(data: bytes) -> str:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(temporary, dir_fd=directory_fd)
         os.close(directory_fd)
-    return "sha256:" + hashlib.sha256(data).hexdigest()
+    return "sha256:" + digest
 
 
 @app.post("/api/v3/test-pattern")
 async def test_pattern_v3(command: TestPatternCommand, request: Request):
     _require_config_etag(request)
-    if command.pattern == "grid" and layouts.kind(wall["layout"]) != "physical":
-        raise HTTPException(status_code=422, detail="grid requires a physical layout")
-    bounds = deepcopy(wall["layout"].get("bounds"))
+    layout = wall["layout"]
+    bounds = deepcopy(layout.get("bounds"))
+    logical_size = (layout["width"], layout["height"]) if layouts.kind(layout) == "logical" else None
     try:
-        generated = await asyncio.to_thread(test_pattern.generate_test_pattern, command.pattern, bounds=bounds)
+        generated = await asyncio.to_thread(
+            test_pattern.generate_test_pattern, command.pattern, bounds=bounds, logical_size=logical_size,
+        )
     except test_pattern.PatternError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     _require_config_etag(request)
-    asset_id = _publish_pattern(generated.data)
+    asset_id = _publish_pattern(generated.data, _grid_layout_key(layout) if command.pattern == "grid" else None)
     asset = assets.find(asset_id)
     if asset is None:
         raise HTTPException(status_code=500, detail="Generated pattern failed curated validation")
@@ -3046,16 +3118,26 @@ async def put_playlist_v3(command: PlaylistCommand, request: Request):
         if _asset_descriptor(item["asset"]) is None:
             raise HTTPException(status_code=422, detail="playlist asset is unknown")
     supplied = request.headers.get("if-match")
-    current = persist.load_meta("playlist")
     if not supplied:
         raise HTTPException(status_code=428, detail="If-Match is required")
-    if supplied.strip().strip('"') != _playlist_etag(current):
-        raise HTTPException(status_code=412, detail="playlist changed; reload")
-    # A legacy document without a revision is revision 1, so its first
-    # successful save writes 2. Nothing advances until If-Match matched.
-    revision = int(current.get("revision", 1)) + 1 if isinstance(current, dict) else 1
-    document = {"items": items, "loop": command.loop, "revision": revision}
-    persist.save_meta("playlist", document)
+    with persist.transaction(immediate=True):
+        current = persist.load_meta("playlist")
+        if supplied.strip().strip('"') != _playlist_etag(current):
+            raise HTTPException(status_code=412, detail="playlist changed; reload")
+        removed = set(persist.load_removed_library_images())
+        if removed:
+            previous_items = current.get("items") if isinstance(current, dict) else None
+            previous_counts = Counter(
+                item["asset"] for item in (previous_items if isinstance(previous_items, list) else [])
+                if isinstance(item, dict) and isinstance(item.get("asset"), str)
+            )
+            added = Counter(item["asset"] for item in items) - previous_counts
+            if removed.intersection(added):
+                raise HTTPException(status_code=422, detail="An image was removed from the library. Remove its new playlist entry and save again.")
+        # Existing documents without a revision start at 1.
+        revision = int(current.get("revision", 1)) + 1 if isinstance(current, dict) else 1
+        document = {"items": items, "loop": command.loop, "revision": revision}
+        persist.save_meta("playlist", document)
     return {"playlist": document, "etag": _playlist_etag(document)}
 
 

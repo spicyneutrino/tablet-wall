@@ -72,7 +72,10 @@ async def _send_color_to_device(device_id: str, color: str) -> bool:
     if websocket is None:
         return False
     try:
-        await _send(websocket, {"type": "set_color", "color": color})
+        frame: dict[str, Any] = {"type": "set_color", "color": color}
+        if devices.get(device_id, {}).get("protocol") == 3:
+            frame["test"] = True
+        await _send(websocket, frame)
     except Exception:
         return False
     return True

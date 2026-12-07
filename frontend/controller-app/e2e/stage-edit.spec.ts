@@ -212,6 +212,53 @@ test('logical snapping shows alignment guides, Alt and the snap toggle pause it,
   expect((await draft(page)).layout).toMatchObject({ placements: { [second]: { x: 216 } } });
 });
 
+test('physical drag snaps to the visible reference grid only when enabled', async ({ page, server, guard, writes }) => {
+  await guard(page); const requests = writes(page); await open(page, server.origin);
+  const before = await draft(page);
+  if (before.layout.kind !== 'physical') throw new Error('Expected physical fixture');
+  const original = before.layout.slots[second]!;
+  const svg = canvas(page);
+  const density = await svg.evaluate(element => {
+    if (!(element instanceof SVGSVGElement)) throw new Error('Expected SVG');
+    return element.getScreenCTM()!.a;
+  });
+  const drag = async (alt = false, pixels = 22 * density) => {
+    const current = await draft(page);
+    if (alt) await page.keyboard.down('Alt');
+    const start = await begin(page);
+    await page.mouse.move(start.x + pixels, start.y, { steps: 8 });
+    expect(await draft(page)).toEqual(current);
+    return start;
+  };
+
+  await drag(); await page.mouse.up();
+  expect((await draft(page)).layout).toMatchObject({ slots: { [second]: { center_x_mm: 322 } } });
+  await page.keyboard.press('Control+z');
+
+  await page.getByLabel('Reference grid').selectOption('squares');
+  const pattern = page.locator('pattern[id$="-guides"]');
+  await expect(pattern).toHaveCount(1);
+  const grid = await pattern.evaluate(element => ({ x: Number(element.getAttribute('x')), width: Number(element.getAttribute('width')) }));
+  const guideX = grid.x + Math.round((original.center_x_mm + 22 - grid.x) / grid.width) * grid.width;
+  const start = await drag(false, (guideX - original.center_x_mm) * density - 4);
+  const transient = await body(page).boundingBox();
+  if (!transient) throw new Error('Expected dragged tablet');
+  expect(Math.abs(transient.x + transient.width / 2 - (start.x + (guideX - original.center_x_mm) * density))).toBeLessThan(1);
+  await page.mouse.up();
+  expect((await draft(page)).layout).toMatchObject({ slots: { [second]: { center_x_mm: guideX } } });
+  await page.keyboard.press('Control+z');
+
+  await page.getByRole('button', { name: 'Snap to grid and edges' }).click();
+  await drag(); await page.mouse.up();
+  expect((await draft(page)).layout).toMatchObject({ slots: { [second]: { center_x_mm: 322 } } });
+  await page.keyboard.press('Control+z');
+  await page.getByRole('button', { name: 'Snap to grid and edges' }).click();
+
+  await drag(true); await page.mouse.up(); await page.keyboard.up('Alt');
+  expect((await draft(page)).layout).toMatchObject({ slots: { [second]: { center_x_mm: original.center_x_mm, nudge_x_mm: 22 } } });
+  expect(requests).toHaveLength(0);
+});
+
 test('Alt drag edits physical nudge and live mode blocks all editing while displaying the baseline', async ({ page, server, guard }) => {
   await guard(page); await open(page, server.origin);
   const before = await draft(page);

@@ -37,10 +37,10 @@ test('D8 The Next step card shows the highest-priority problem and its action wo
   await expect(card.locator('.note-title')).toHaveText(`Next step: bring ${offlineName} back`);
   await expect(card).toContainText(/Offline for .+\. Wake it and it reconnects by itself\./);
   await card.getByRole('button', { name: 'Show tablet' }).click();
-  await expect(offlineRow).toBeFocused();
   await expect(offlineRow).toHaveAttribute('aria-current', 'true');
-  await expect(page.getByRole('heading', { name: offlineName, exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: offlineName, exact: true })).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
+  await page.keyboard.press('Escape');
 
   const returning = await offlineTablet.context.newPage();
   await guard(returning);
@@ -48,7 +48,7 @@ test('D8 The Next step card shows the highest-priority problem and its action wo
   await expect(offlineRow.locator('.state')).toHaveText('Showing', { timeout: 15_000 });
   await expect(card.locator('.note-title')).toHaveText(`Next step: get ${wrongName} showing again`, { timeout: 15_000 });
   await card.getByRole('button', { name: 'Show tablet' }).click();
-  await expect(wrongRow).toBeFocused();
   await expect(wrongRow).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('dialog', { name: wrongName, exact: true })).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
 });

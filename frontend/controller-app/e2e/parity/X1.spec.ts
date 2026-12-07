@@ -63,11 +63,11 @@ test('X1 G1 and G1b thresholds from `composition_gates.py:29-33`: at 1366×768 a
     await expect(page.locator('[data-stage="preview"] [data-selected="true"]')).toHaveCount(1);
     await record('selected');
 
-    await row('Edit layout').click();
-    await expect(row('Edit layout')).toHaveAttribute('aria-pressed', 'true');
+    await row('Tablets').click();
+    await expect(row('Tablets')).toHaveAttribute('aria-pressed', 'true');
     await record('edit layout');
-    await row('Edit layout').click();
-    await expect(row('Edit layout')).toHaveAttribute('aria-pressed', 'false');
+    await row('Content').click();
+    await expect(row('Tablets')).toHaveAttribute('aria-pressed', 'false');
 
     await page.getByRole('tab', { name: 'Tests', exact: true }).click();
     await record('Tests tab');

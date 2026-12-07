@@ -50,18 +50,20 @@ test('X2 axe reports 0 violations, for every state, at 390, 820 and 1440, in lig
   await expect(page.locator('[data-stage="preview"] [data-selected="true"]')).toHaveCount(1);
   await audit('selected');
 
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await audit('arrange');
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'false');
 
+  await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
   await page.getByRole('button', { name: 'Measure…', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Measure Tablet/ })).toBeVisible();
   await expect(page.getByLabel('Which model is it?', { exact: true })).toBeVisible();
   await audit('measure');
   await page.locator('.measure-back').click();
   await expect(page.getByRole('heading', { name: /^Measure Tablet/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Close Tablet/ }).click();
 
   await fleet[3]!.context.close();
   await expect(page.locator('#tablet-health .state-warn')).toHaveCount(1);

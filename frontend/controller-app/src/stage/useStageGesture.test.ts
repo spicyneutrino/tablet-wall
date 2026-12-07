@@ -41,6 +41,15 @@ describe('stage geometry edits', () => {
     const result = changeStageLayout(physical(), id, { type: 'move', dx: 1, dy: -10, nudge: true }, snap);
     expect(result.layout).toMatchObject({ slots: { [id]: { center_x_mm: 120, center_y_mm: 100, nudge_x_mm: 6, nudge_y_mm: -13 } } });
   });
+  it('snaps physical centres to the wall origin within eight screen pixels', () => {
+    const layout = physical();
+    if (layout.kind !== 'physical') throw new Error('Expected physical wall');
+    layout.bounds = { ...layout.bounds, x: -47, y: -48 };
+    const within = changeStageLayout(layout, id, { type: 'move', dx: 4, dy: 6 }, { ...snap, guides: 'squares' });
+    expect(within.layout).toMatchObject({ slots: { [id]: { center_x_mm: 128, center_y_mm: 102 } } });
+    const outside = changeStageLayout(layout, id, { type: 'move', dx: 3, dy: 7 }, { ...snap, guides: 'squares' });
+    expect(outside.layout).toMatchObject({ slots: { [id]: { center_x_mm: 123, center_y_mm: 107 } } });
+  });
   it('keeps physical size profile-controlled', () => {
     const before = physical();
     expect(changeStageLayout(before, id, { type: 'resize', dx: 100, dy: 100, handle: 'se' }, snap)).toEqual({ layout: before });

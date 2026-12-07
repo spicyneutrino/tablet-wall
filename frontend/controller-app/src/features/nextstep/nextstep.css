@@ -5,3 +5,6 @@
 .nextstep-qr { display: grid; flex: none; padding: var(--space-2); border-radius: var(--radius-control); background: var(--stage-handle); }
 .note .nextstep-qr img { display: block; inline-size: 80px; block-size: 80px; }
 .nextstep-join-copy { display: grid; gap: var(--space-2); min-inline-size: 0; }
+@media (max-width: 1023px) and (min-height: 601px) {
+  .nextstep-actions .btn { scroll-margin-block: 60dvh 8rem; }
+}

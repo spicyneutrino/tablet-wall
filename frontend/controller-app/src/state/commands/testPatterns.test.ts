@@ -5,7 +5,7 @@ import { createSession } from '../../session/session';
 import { createWallStore } from '../store';
 import pattern from '../../api/__fixtures__/test-pattern.json';
 import {
-  colourDeliveryText, colourOutcomeText, patternOutcomeText, selectTestPattern, sendTestColour,
+  colourDeliveryText, colourOutcomeText, patternOnWall, patternOutcomeText, selectTestPattern, sendTestColour,
   showTestPattern, testColours, testPatterns,
 } from './testPatterns';
 
@@ -64,6 +64,24 @@ it('shows black with the black pattern body and a black background', async () =>
   expect(JSON.parse(String(post?.body))).toEqual({ pattern: 'black' });
   const put = transport.mock.calls[1]![1];
   expect(JSON.parse(String(put?.body))).toEqual({ content: { type: 'image', asset: pattern.id, fit: 'contain', background: '#000000' } });
+  session.destroy();
+});
+
+it('refuses an already applied grid and allows replacing it after the layout geometry changes', async () => {
+  const { store, session, transport } = setup([() => reply(pattern), () => reply(configFixture('after'))]);
+  const layoutKey = '1'.repeat(32);
+  const current = ConfigSchema.parse({ ...configFixture('grid'), grid_layout_key: layoutKey,
+    scene: { content: { type: 'image', asset: pattern.id, fit: 'contain', testPattern: { kind: 'grid', layoutKey } } } });
+  session.ingest(current);
+  expect(patternOnWall(store.getState().server.config, 'grid')).toBe(true);
+  const duplicate = await showTestPattern(store, session, 'grid');
+  expect(patternOutcomeText(duplicate)).toBe('This pattern is already on the wall.');
+  expect(transport).not.toHaveBeenCalled();
+
+  session.ingest({ ...current, etag: configFixture('resized').etag, grid_layout_key: '2'.repeat(32) });
+  expect(patternOnWall(store.getState().server.config, 'grid')).toBe(false);
+  expect((await showTestPattern(store, session, 'grid')).kind).toBe('ok');
+  expect(transport.mock.calls.map(call => call[0])).toEqual(['/api/v3/test-pattern', '/api/v3/scene']);
   session.destroy();
 });
 

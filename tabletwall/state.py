@@ -419,7 +419,8 @@ def _wall_frame(device_id: str, record: dict[str, Any]) -> dict[str, Any]:
         # Replacing the whole content object drops any asset URL with it.
         scene["content"] = {"type": "color"}
     elif content.get("type") == "image" and ("image" not in caps or
-            (content.get("fit", "cover") == "contain" and "image_contain" not in caps)):
+            (content.get("fit", "cover") == "contain" and "image_contain" not in caps) or
+            (content.get("transform", {}).get("space") == "logical" and "image_transform" not in caps)):
         scene["content"] = {"type": "color"}
     layout = wall["layout"]
     return {
@@ -508,6 +509,9 @@ def mapping_decision(
     elif content["type"] == "image" and ("image" not in caps or
             (content.get("fit", "cover") == "contain" and "image_contain" not in caps)):
         state, reason = "unsupported_client", ("tablet does not advertise image support" if "image" not in caps else "upgrade tablet client for image fit support")
+    elif not physical and content["type"] == "image" and (
+            content.get("transform", {}).get("space") == "logical" and "image_transform" not in caps):
+        state, reason = "unsupported_client", "Refresh the tablet's wall page to show the edited image."
     elif viewport is not None and abs(viewport["visual_scale"] - 1) > 0.01:
         state, reason = "zoom_changed", "reset browser zoom to 100%"
     elif physical and content["type"] != "color":
@@ -583,6 +587,7 @@ def _render_frame(
                     nudge_mm=(slot["nudge_x_mm"], slot["nudge_y_mm"]), mount_angle=slot["mount_angle"],
                     bounds=(bounds["x"], bounds["y"], bounds["width"], bounds["height"]),
                     source_size=(content["intrinsicWidth"], content["intrinsicHeight"]), fit=content.get("fit", "cover"),
+                    image_placement=geometry.ImagePlacement.model_validate(content["transform"]) if "transform" in content else None,
                 )
                 frame["plan"] = {**plan, "source": {"width": content["intrinsicWidth"], "height": content["intrinsicHeight"]}}
                 frame["calibration"].update({key: calibration[key] for key in (

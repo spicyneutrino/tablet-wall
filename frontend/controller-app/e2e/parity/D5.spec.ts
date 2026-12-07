@@ -84,8 +84,8 @@ test('D5 Server stopped: On wall says "Server unreachable", every write control 
     await expect(page.locator('.desktop-onwall')).toContainText(/Unknown since \d{2}:\d{2}/);
     await expect(show).toBeDisabled();
     await expect(show).toHaveAccessibleDescription('The server can’t be reached.');
-    await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveCount(0);
-    for (const name of ['Images', 'Saved', 'Layouts', 'Tests']) await expect(page.getByRole('tab', { name, exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveCount(0);
+    for (const name of ['Images', 'Saved', 'Tests']) await expect(page.getByRole('tab', { name, exact: true })).toBeDisabled();
     for (const name of ['Upload…', 'Library…', 'two-colour.png']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
     await expect(page.getByText('The server can’t be reached.')).toBeVisible();
     expect((await axe(page)).violations).toEqual([]);
@@ -97,6 +97,7 @@ test('D5 Server stopped: On wall says "Server unreachable", every write control 
     for (const name of ['Identify', 'Retry image', 'Reconnect']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription('The server can’t be reached.');
     }
+    await page.getByRole('button', { name: /^Close Tablet/ }).click();
     await page.getByRole('button', { name: 'Server', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Server' });
     await sheet.getByRole('tab', { name: 'Backup and reset' }).click();

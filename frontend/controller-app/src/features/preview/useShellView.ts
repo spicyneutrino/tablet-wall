@@ -1,11 +1,18 @@
 import { boardView } from '../board/model';
 import { useWallStore } from '../../state/hooks';
+import { testPatternName } from '../../state/commands/testPatterns';
 import { useShell } from './ShellContext';
 import type { Scene } from '../../api/scene';
 
 export function contentName(content: Scene | null) {
   if (!content) return 'Nothing yet';
-  if (content.type === 'image') return `${content.name || 'Image'}, ${content.fit === 'contain' ? 'Fit' : 'Fill'}`;
+  if (content.type === 'image') {
+    if (content.testPattern) return testPatternName(content.testPattern.kind);
+    if (content.name === `wall-pattern-${content.asset.slice('sha256:'.length)}.png`) {
+      return testPatternName(content.intrinsicWidth === 64 && content.intrinsicHeight === 64 ? 'black' : 'grid');
+    }
+    return `${content.name || 'Image'}, ${content.fit === 'contain' ? 'Fit' : 'Fill'}`;
+  }
   return content.type === 'calibration' ? 'Calibration grid' : 'Tablet colours';
 }
 

@@ -120,6 +120,25 @@ it('does not install a return point from a competing receipt', async () => {
   session.destroy();
 });
 
+it('captures the return point when the session already adopted the same receipt', async () => {
+  const before = config('before', IMAGE_A), published = config('published', IMAGE_B);
+  const transport = vi.fn<typeof fetch>(async (_path, options) => {
+    if (options?.method === 'GET') return response(published);
+    session.ingest(published);
+    return response(published);
+  });
+  const { store, session } = setup(before, transport);
+  try {
+    editContent(store, { type: 'select', selection: selection(IMAGE_B), etag: ConfigEtagSchema.parse('before') });
+    expect(await show(store, session)).toMatchObject({ kind: 'ok', commandEtag: 'published' });
+    expect(store.getState().previousContent).toMatchObject({
+      selection: selection(IMAGE_A), published: selection(IMAGE_B),
+    });
+  } finally {
+    session.destroy();
+  }
+});
+
 it('does not install a return point when the publish is uncertain', async () => {
   const before = config('before', IMAGE_A);
   const transport = vi.fn<typeof fetch>(async (_path, options) => options?.method === 'GET'

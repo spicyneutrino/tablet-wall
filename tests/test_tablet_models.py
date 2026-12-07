@@ -53,8 +53,9 @@ def register(client, *, confirm=True, **changes):
     key = data["device_id"]
     assignment = tablet_models.assignments().get(key, {})
     matches = tablet_models.match(data)
-    if confirm and assignment.get("mode") != "manual" and not assignment.get("model_id") and len(matches) == 1:
-        client.put(f"/api/v3/tablet-assignments/{key}", json={"mode": "explicit", "model_id": matches[0]},
+    if confirm and assignment.get("mode") != "manual" and not assignment.get("model_id") and matches:
+        selected = "ipad-air-2" if "ipad-air-2" in matches else matches[0]
+        client.put(f"/api/v3/tablet-assignments/{key}", json={"mode": "explicit", "model_id": selected},
                    headers={"If-Match": client.get("/api/v3/config").json()["etag"]}).raise_for_status()
     return response
 
@@ -81,12 +82,18 @@ def test_recognition_override_and_persistence(client):
     assert tablet_models.assignments()[DEVICE]["model_id"] == "google-pixel-c"
 
 
-def test_unknown_and_ambiguous_stay_unknown(client, monkeypatch):
+def test_unknown_and_ambiguous_stay_unknown(client):
     assert register(client, confirm=False, screen_width=700).status_code == 200
     assert tablet_models.assignments()[DEVICE]["model_id"] is None
-    monkeypatch.setitem(tablet_models.BUILTINS, "duplicate", deepcopy(tablet_models.BUILTINS["ipad-air-2"]))
-    assert register(client).status_code == 200
+    assert register(client, confirm=False).status_code == 200
+    config = client.get("/api/v3/config").json()
+    assert config["runtime"]["devices"][DEVICE]["model_suggestions"] == ["ipad-air-2", "ipad-pro-9-7"]
     assert tablet_models.assignments()[DEVICE]["model_id"] is None
+    response = client.put(f"/api/v3/tablet-assignments/{DEVICE}",
+        json={"mode": "explicit", "model_id": "ipad-pro-9-7"}, headers={"If-Match": config["etag"]})
+    assert response.status_code == 200
+    assert register(client, confirm=False, screen_width=1024, screen_height=768).status_code == 200
+    assert tablet_models.assignments()[DEVICE]["model_id"] == "ipad-pro-9-7"
 
 
 def test_rotation_matches_render_and_playback_and_keeps_revision_pin(client):

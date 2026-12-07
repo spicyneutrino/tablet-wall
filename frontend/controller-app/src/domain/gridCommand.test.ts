@@ -3,6 +3,15 @@ import { command, membership, type GridCommandInput } from './gridCommand';
 import { matchScreenShape, nextPosition, type Slot } from './physicalSizing';
 import { panels, resolution, type Layout as StageLayout, type MissingPanel, type PlacedPanel } from './stagePanels';
 
+it('uses the existing short edge for online defaults and the existing shape until a viewport arrives', () => {
+    const layout = { kind: "logical", placements: { placed: { w: 500, h: 889 } } };
+    const observer = membership();
+    observer.observe({ late: { online: true } }, layout);
+    expect(observer.view().late).toMatchObject({ size: { w: 500, h: 889 }, sizeSource: "fallback" });
+    observer.observe({ late: { online: true, viewport: { width: 800, height: 450 } } }, layout);
+    expect(observer.view().late).toMatchObject({ size: { w: 889, h: 500 }, sizeSource: "viewport" });
+});
+
 describe('tests/operator_grid.test.js', () => {
     it('operator_grid', () => {
         const source: GridCommandInput = { kind: "logical", ids: ["four", "one", "two", "three"], rows: 2, columns: 2, gap: 0, padding: 0,
@@ -18,13 +27,17 @@ describe('tests/operator_grid.test.js', () => {
         expect(() => command({ ...source, ids: ["one", "one"] })).toThrow(/duplicate/);
         expect(() => command({ ...source, ids: ["one"] })).toThrow(/exactly 4/);
         expect(command({ ...source, ids: ["one"], holes: true }).allow_empty_cells).toBe(true);
+        for (const holes of [false, true]) {
+            expect(() => command({ ...source, rows: 1, holes })).toThrow("Too many tablets for this grid (capacity 2). Deselect tablets or add rows or columns.");
+        }
         for (const value of [0, NaN, Infinity, true, 1.5] as number[]) expect(() => command({ ...source, rows: value })).toThrow(/whole numbers/);
-        for (const value of [-1, NaN, Infinity, 0.5]) expect(() => command({ ...source, gap: value })).toThrow(/nonnegative/);
-        expect(() => command({ ...source, sizes: {} })).toThrow(/logical sizes/);
+        for (const value of [-1, NaN, Infinity, 0.5]) expect(() => command({ ...source, gap: value })).toThrow(/nonnegative whole canvas units/);
+        expect(() => command({ ...source, sizes: {} })).toThrow(/width and height in positive whole canvas units/);
         const physical = command({ ...source, kind: "physical", ids: ["one"], rows: 1, columns: 1, gap: 0.5,
             revisions: { one: { profile_revision: 1, calibration_revision: 2 } }, angles: { one: "90" } });
         expect(physical.logical_sizes).toBe(undefined);
         expect(physical.mount_angles).toEqual({ one: 90 });
+        expect(() => command({ ...source, kind: "physical", gap: -1 })).toThrow(/nonnegative millimetres/);
         expect(() => command({ ...source, kind: "physical", revisions: {}, angles: {} })).toThrow(/measurements/);
 
         const profile = { active_width_mm: 100, active_height_mm: 60, bezels: { top: 5, right: 9, bottom: 11, left: 7 }, panel_pixels_width: 2048 };

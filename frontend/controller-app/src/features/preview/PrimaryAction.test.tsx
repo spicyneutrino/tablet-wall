@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createWallStore } from '../../state/store';
 import { createSession } from '../../session/session';
+import { ImagesProvider } from '../sources/images/ImagesContext';
 import { ShellContext } from './ShellContext';
 import PrimaryAction from './PrimaryAction';
 import type { PreviewAction } from './PrimaryAction';
@@ -19,10 +20,12 @@ beforeEach(() => vi.resetAllMocks());
 
 function setup(unreachable = false) {
   const store = createWallStore();
-  const session = createSession({ store, isDirty: () => false });
+  const session = createSession({ store, isDirty: () => false,
+    fetch: vi.fn(async () => Response.json({ images: [] })) });
   store.setState(state => ({ server: { ...state.server, supported: true, rosterError: 'No snapshot yet', rosterUnreachable: unreachable } }));
-  const view = render(<ShellContext value={{ store, session }}><PrimaryAction /></ShellContext>);
-  return { store, session, ...view };
+  const action = () => <ShellContext value={{ store, session }}><ImagesProvider><PrimaryAction /></ImagesProvider></ShellContext>;
+  const view = render(action());
+  return { refreshAction: () => view.rerender(action()) };
 }
 
 describe('the preview action shared by feature units', () => {
@@ -33,17 +36,17 @@ describe('the preview action shared by feature units', () => {
     vi.mocked(usePlaybackAction).mockReturnValue(playback);
     vi.mocked(useArrangementAction).mockReturnValue(layout);
     vi.mocked(useContentAction).mockReturnValue(content);
-    const { rerender, store, session } = setup();
+    const { refreshAction } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(playback.onClick).toHaveBeenCalledOnce();
     expect(layout.onClick).not.toHaveBeenCalled();
     expect(content.onClick).not.toHaveBeenCalled();
     vi.mocked(usePlaybackAction).mockReturnValue(null);
-    rerender(<ShellContext value={{ store, session }}><PrimaryAction /></ShellContext>);
+    refreshAction();
     fireEvent.click(screen.getByRole('button', { name: 'Apply layout' }));
     expect(layout.onClick).toHaveBeenCalledOnce();
     vi.mocked(useArrangementAction).mockReturnValue(null);
-    rerender(<ShellContext value={{ store, session }}><PrimaryAction /></ShellContext>);
+    refreshAction();
     fireEvent.click(screen.getByRole('button', { name: 'Show on wall' }));
     expect(content.onClick).toHaveBeenCalledOnce();
   });

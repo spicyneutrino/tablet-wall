@@ -54,7 +54,7 @@
      * content (PROTOCOL.md "Still images": a device that has not advertised
      * `image` is never sent image content). */
     var PROTOCOL_VERSION = 3;
-    var CAPS = "calibration,image,physical,render_ack,identify,image_contain";
+    var CAPS = "calibration,image,physical,render_ack,identify,image_contain,image_transform";
 
     /* Prerecorded video: advertised only when this browser says it can play
      * H.264 in MP4, the one codec the server ingests. A page that cannot
@@ -558,6 +558,10 @@
     function reportRender(status, reason) {
         var instruction = renderInstruction;
         if (!instructionOwned(instruction)) return;
+        if (colourTest && !colourTest.hidden) {
+            status = "blocked";
+            reason = "color_test";
+        }
         instruction.status = pageVisible() ? status : "hidden";
         instruction.reason = pageVisible() ? reason : null;
         try {
@@ -1297,9 +1301,10 @@
         ctx.fillStyle = PATTERN.unplacedHint;
         ctx.font = hintSize + "px " + FONT_STACK;
         ctx.fillText(
-            "Connected. Waiting for the operator to place this screen on the wall.",
+            "Connected. Waiting for placement.",
             midX,
-            midY + idSize * 0.35 + noteSize
+            midY + idSize * 0.35 + noteSize,
+            vp.w - 2 * Math.max(12, vp.w * 0.04)
         );
         drawDeviceBadge(ctx, vp, view.dpr, view.dprY);
     }
@@ -1362,6 +1367,7 @@
                 fit: fit,
                 iw: iw,
                 ih: ih,
+                transform: content.transform,
             },
             reason: null,
         };
@@ -1715,6 +1721,7 @@
                 releaseLoad(imageAttempt.load);
             }
             imageAttempt = null;
+            imageCache.transform = desc.transform;
             imageStatus = "ready";
             imageFailure = null;
             return false;
@@ -1852,6 +1859,7 @@
                     source: result.source,
                     iw: iw,
                     ih: ih,
+                    transform: desc.transform,
                     handle: result.handle,
                 };
                 imageStatus = "ready";
@@ -2088,7 +2096,19 @@
              * the previous frame's pixels through it. */
             ctx.fillStyle = entry.background || PATTERN.background;
             ctx.fillRect(visible.x, visible.y, visible.w, visible.h);
-            ctx.drawImage(entry.source, dx, dy, dw, dh);
+            var placement = imageStatus === "ready" ? wallState.image.transform : entry.transform;
+            if (placement && placement.space === "logical" &&
+                    Number.isFinite(placement.x) && Number.isFinite(placement.y) &&
+                    Number.isFinite(placement.width) && placement.width > 0 &&
+                    Number.isFinite(placement.angle)) {
+                dw = placement.width;
+                dh = dw * ih / iw;
+                ctx.translate(placement.x, placement.y);
+                ctx.rotate(placement.angle * Math.PI / 180);
+                ctx.drawImage(entry.source, -dw / 2, -dh / 2, dw, dh);
+            } else {
+                ctx.drawImage(entry.source, dx, dy, dw, dh);
+            }
         } finally {
             ctx.restore();
         }
@@ -2908,9 +2928,25 @@
         }).catch(function () { /* rejected: stay unavailable */ });
     }
 
-    function applyColor(color) {
+    var colourTest = document.getElementById("colour-test");
+    var colourTestTimer;
+
+    function clearColourTest() {
+        clearTimeout(colourTestTimer);
+        if (colourTest) colourTest.hidden = true;
+    }
+
+    function applyColor(color, test) {
         if (typeof color !== "string" || color.length === 0) return;
         document.documentElement.style.setProperty("--surface-color", color);
+        if (!test || !colourTest) return;
+        clearTimeout(colourTestTimer);
+        colourTest.hidden = false;
+        reportRender("blocked", "color_test");
+        colourTestTimer = setTimeout(function () {
+            clearColourTest();
+            render();
+        }, 5000);
     }
 
     /* ------------------------------------------------------------------ */
@@ -4802,7 +4838,7 @@
         } else if (frame.type === "identify") {
             showIdentify(frame);
         } else if (frame.type === "set_color") {
-            applyColor(frame.color);
+            applyColor(frame.color, frame.test === true);
         } else if (frame.type === "wall") {
             applyWallFrame(frame);
         } else if (frame.type === "render") {
@@ -4889,6 +4925,7 @@
                     closeOwnedSocket = null;
                     stopHeartbeat();
                     clearIdentify();
+                    clearColourTest();
                     renderInstruction = null;
                     ++paintSequence;
                     invalidateImageScene();

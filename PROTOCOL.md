@@ -130,6 +130,12 @@ assigned, the server sends `set_color` immediately after `welcome` so a
 reconnecting tablet restores its appearance. The `protocol`, `server_caps`,
 and `number` keys are present for protocol 2 and 3 only; the protocol-1
 welcome is unchanged.
+An explicit colour test sends `test: true` to protocol-3 clients. The tablet
+shows the colour over the current content for five seconds while retaining the
+assigned background colour. Reconnect replays only the background.
+While the test covers the scene, clients with `render_ack` report `blocked`
+with reason `color_test`. The client repaints the current scene when the test
+ends and can report `displayed` after the next animation frame.
 
 ### Device → server
 
@@ -751,6 +757,10 @@ A version-2 client that advertises `calibration` and/or `image` must:
   controller still receives the actual image scene and marks online, placed
   devices lacking the capability as a partial-wall warning; offline and
   unknown-capability reservations are reported separately.
+- An image with a logical `transform` also requires `image_transform`.
+  Protocol-2 and protocol-3 clients without that capability receive colour
+  with no asset URL. A measured layout sends the calculated panel transform
+  through its existing protocol-3 render plan.
 - A missing or undecodable asset must not present as a blank wall: show a
   visible error state on the tablet. The controller can identify a missing
   asset by refreshing its inventory; there is no per-device render-status
@@ -883,8 +893,14 @@ Duplicate content IDs appear once, with managed metadata preferred. Videos and
 their poster objects are excluded. Reading this operator inventory does not
 enable uploads or expose the inventory on the tablet listener.
 
-For v3 scene writes, send only `{"content":{"type":"image","asset":"sha256:...",
-"fit":"cover"}}` (or `contain`). The projected config scene contains derived
+For v3 scene writes, send `{"content":{"type":"image","asset":"sha256:...",
+"fit":"cover"}}` (or `contain`). An image can also carry `transform` with
+`space` (`logical` or `physical`), centre coordinates `x` and `y`, a
+positive `width`, and clockwise `angle` in degrees. Its height follows the
+source aspect ratio. This position uses the named layout's coordinates and
+survives changes to tablet positions and wall bounds. A layout using the
+other coordinate space uses the scene's Fit or Fill setting.
+The projected config scene contains derived
 `url`, `intrinsicWidth`, and `intrinsicHeight`; these are read-only and must be
 removed before constructing an input command. Echoing the projected descriptor
 is rejected with `422`. Image resolution can yield to other requests, so the

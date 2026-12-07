@@ -4,6 +4,7 @@ import type { ColorDelivery, DeviceId } from '../../api/devices';
 import { TestPatternSchema } from '../../api/images';
 import { paths } from '../../api/paths';
 import type { CommandOutcome } from '../../session/outcome';
+import type { Config } from '../../api/config';
 import type { Session } from '../../session/session';
 import type { WallStoreApi } from '../store';
 import { run } from './run';
@@ -24,18 +25,35 @@ export const testColours = [
 export type TestColour = (typeof testColours)[number]['value'];
 
 export function selectTestPattern(store: WallStoreApi, pattern: TestPattern | null) {
-  store.setState(state => ({ ui: { ...state.ui, testPattern: pattern } }));
+  store.setState(state => state.ui.testPattern === pattern ? state : {
+    ui: { ...state.ui, testPattern: pattern },
+    content: { ...state.content, version: state.content.version + 1 },
+  });
 }
 
 export function testPatternName(pattern: TestPattern) {
   return testPatterns.find(entry => entry.value === pattern)?.name ?? pattern;
 }
 
+export function patternOnWall(config: Config | null, pattern: TestPattern): boolean {
+  const content = config?.scene.content;
+  if (config?.runtime.presentation.owner !== 'static' || content?.type !== 'image' || content.available === false
+    || content.fit !== 'contain' || content.transform) return false;
+  const source = content.testPattern;
+  return source?.kind === pattern && (source.kind === 'black' ? content.background === '#000000'
+    : source.layoutKey === config.grid_layout_key && (content.background ?? '#0b1120') === '#0b1120');
+}
+
+export const PATTERN_ALREADY_APPLIED = 'This pattern is already on the wall.';
+
 /*
  * The pattern endpoint publishes an asset but does not select a scene, so the
  * wall only shows the pattern after the scene write that follows it.
  */
 export function showTestPattern(store: WallStoreApi, session: Session, pattern: TestPattern) {
+  if (patternOnWall(store.getState().server.config, pattern)) {
+    return Promise.resolve({ kind: 'rejected' as const, status: 409, message: PATTERN_ALREADY_APPLIED });
+  }
   return run(store, { kind: 'content' }, async guard => {
     const posted = await session.request('POST', paths.testPattern, { pattern },
       { ifMatch: guard ?? '', parse: TestPatternSchema });

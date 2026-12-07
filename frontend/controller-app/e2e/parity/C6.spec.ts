@@ -33,7 +33,7 @@ function imageFile(name: string, colour: [number, number, number]) {
 }
 
 test.use({ serverScope: 'parity-C6' });
-test('C6 Upload: progress, a refusal message, and an uncertain state on timeout, 500 or malformed JSON. Inventory order is kept. Upload is never shown automatically. Disabled when uploads are off', async ({ server, api, tablets, page, writes }) => {
+test('C6 Upload: progress, refusal, failure, and uncertain responses. Inventory order is kept. Upload is never shown automatically. Disabled when uploads are off', async ({ server, api, tablets, page, writes }) => {
   const [tablet] = await tablets(1);
   if (!tablet) throw new Error('Expected tablet');
   await api.placeLogical({ columns: 1, rows: 1, deviceIds: [tablet.id] });
@@ -149,19 +149,29 @@ test('C6 Upload: progress, a refusal message, and an uncertain state on timeout,
   await expect(sheet.getByRole('button', { name: 'cancelled.png', exact: true })).toHaveCount(0);
   expect(sceneWrites()).toEqual([]);
 
-  // A delayed response is held, then aborted: the row becomes a retryable failure.
+  // Lose the response after the server commits. The library can still discover the image.
   let releaseStall = () => {};
   const stalled = new Promise<void>(resolve => { releaseStall = resolve; });
-  await page.route('**/uploads?*', async route => { await stalled; await route.abort(); }, { times: 1 });
+  await page.route('**/uploads?*', async route => {
+    await stalled;
+    const uploaded = await route.fetch();
+    expect(uploaded.status()).toBe(201);
+    await route.abort();
+  }, { times: 1 });
   await input.setInputFiles(imageFile('stalled.png', [40, 120, 200]));
   const stalledRow = queue.getByRole('listitem').filter({ hasText: 'stalled.png' });
   await expect(stalledRow.getByRole('progressbar', { name: 'stalled.png' })).toBeVisible();
   await expect(stalledRow.getByRole('button', { name: 'Cancel upload of stalled.png' })).toBeVisible();
   releaseStall();
-  await expect(stalledRow.getByText('Upload failed. Try again.')).toBeVisible();
+  await expect(stalledRow.getByText('Upload not confirmed.', { exact: false })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'stalled.png', exact: true })).toBeVisible();
   await expect(stalledRow.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   await expect(stalledRow.getByRole('button', { name: 'Remove stalled.png', exact: true })).toBeVisible();
   await expect(stalledRow.getByRole('button', { name: 'Cancel upload of stalled.png' })).toHaveCount(0);
+  await stalledRow.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(stalledRow).toHaveCount(0);
+  const afterRetry = await (await api.request.get('/media')).json() as { assets: { name: string }[] };
+  expect(afterRetry.assets.filter(asset => asset.name === 'stalled.png')).toHaveLength(1);
   expect(sceneWrites()).toEqual([]);
 
   // A 500 is retryable, and Retry uploads the same file again.
@@ -174,12 +184,12 @@ test('C6 Upload: progress, a refusal message, and an uncertain state on timeout,
   await expect(sheet.getByRole('button', { name: 'retry-me.png', exact: true })).toBeVisible({ timeout: 30_000 });
   expect(sceneWrites()).toEqual([]);
 
-  // A 201 with unreadable JSON is a retryable failure, not a success.
+  // A 201 with unreadable JSON leaves the result uncertain.
   await page.route('**/uploads?*', route => route.fulfill({ status: 201, contentType: 'application/json',
     body: '{unreadable successful upload' }), { times: 1 });
   await input.setInputFiles(imageFile('malformed.png', [90, 40, 160]));
   const malformedRow = queue.getByRole('listitem').filter({ hasText: 'malformed.png' });
-  await expect(malformedRow.getByText('Upload failed. Try again.')).toBeVisible();
+  await expect(malformedRow.getByText('Upload not confirmed.', { exact: false })).toBeVisible();
   await expect(malformedRow.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   expect(sceneWrites()).toEqual([]);
 
@@ -187,7 +197,7 @@ test('C6 Upload: progress, a refusal message, and an uncertain state on timeout,
   const inventory = await api.request.get('/api/v3/images');
   expect(inventory.ok(), await inventory.text()).toBe(true);
   const names = ((await inventory.json()) as { images: { name: string }[] }).images.map(image => image.name);
-  const tiles = (await sheet.locator('.image-library-grid').getByRole('button').allTextContents()).map(text => text.trim());
+  const tiles = (await sheet.locator('.image-library-grid .image-tile').allTextContents()).map(text => text.trim());
   expect(tiles).toEqual(names);
   expect(names).toEqual(expect.arrayContaining(['single-upload.png', 'two-colour.png', 'EXLENT_Cohort_3_Flyer_Temp.png', 'retry-me.png']));
 
@@ -213,4 +223,47 @@ test('C6 Upload: progress, a refusal message, and an uncertain state on timeout,
 
   expect(sceneWrites()).toEqual([]);
   expect((await api.config() as Record<string, unknown>).scene).toEqual(before.scene);
+});
+
+test('Remove an image from the library without interrupting the wall', async ({ server, api, page }) => {
+  const asset = await api.upload(flyer);
+  const before = await api.scene({ type: 'image', asset: asset.id, fit: 'contain' });
+  const name = 'EXLENT_Cohort_3_Flyer_Temp.png';
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('requestfailed', request => {
+    const failure = request.failure()?.errorText;
+    if (failure && failure !== 'net::ERR_ABORTED') errors.push(failure);
+  });
+
+  await page.goto(`${server.origin}/controller/app/`);
+  const openLibrary = page.getByRole('button', { name: 'All images' });
+  const library = page.getByRole('dialog', { name: 'Library', exact: true });
+  const remove = library.getByRole('button', { name: `Remove image ${name}` });
+  const confirm = page.getByRole('dialog', { name: 'Remove image', exact: true });
+  await openLibrary.click();
+  await remove.click();
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+  await expect(library.getByRole('button', { name, exact: true })).toBeVisible();
+
+  await page.route('**/api/v3/images/*', async route => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.abort('aborted');
+  }, { times: 1 });
+  await remove.click();
+  await confirm.getByRole('button', { name: 'Remove image', exact: true }).click();
+  await expect(library.getByRole('searchbox', { name: 'Search images' })).toBeFocused();
+  await expect(remove).toHaveCount(0);
+  await expect(confirm).toBeHidden();
+  await expect(page.getByText('Not confirmed', { exact: true })).toHaveCount(0);
+  expect((await api.config()).etag).toBe(before.etag);
+
+  await page.reload();
+  await openLibrary.click();
+  await expect(library.getByRole('button', { name: 'Refresh images' })).toBeVisible();
+  await expect(library.getByRole('button', { name, exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

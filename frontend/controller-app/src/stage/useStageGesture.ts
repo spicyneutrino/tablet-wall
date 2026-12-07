@@ -3,7 +3,8 @@ import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { DeviceIdSchema } from '../api/devices';
 import type { DeviceId } from '../api/devices';
 import type { Layout, LogicalLayout, Placement } from '../api/layouts';
-import { fitLogical, layoutSignature, rotateLogical } from '../domain/layout';
+import { bounds, fitLogical, guideSpacing, layoutSignature, rotateLogical } from '../domain/layout';
+import type { GuideGrid } from '../domain/layout';
 import { edgeThreshold, fitBounds, snapLogical, validateLogicalField } from '../domain/physicalSizing';
 import { panels } from '../domain/stagePanels';
 import type { PlacedPanel } from '../domain/stagePanels';
@@ -17,7 +18,7 @@ export type StageChange =
   | { type: 'move'; dx: number; dy: number; nudge?: boolean }
   | { type: 'resize'; dx: number; dy: number; handle: ResizeHandle }
   | { type: 'rotate'; angle: number };
-type Snap = { step: number; enabled: boolean; scale: number };
+type Snap = { step: number; enabled: boolean; scale: number; guides?: GuideGrid };
 type ChangeResult = { layout: Layout; error?: undefined } | { error: string; layout?: undefined };
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 export const normalizeAngle = (angle: number) => round((angle % 360 + 360) % 360);
@@ -30,6 +31,8 @@ function sizingLayout(layout: LogicalLayout) {
 }
 
 export function changeStageLayout(layout: Layout, id: DeviceId, change: StageChange, snap: Snap): ChangeResult {
+  const guideFrame = snap.enabled && snap.guides && snap.guides !== 'off' ? bounds(layout) : null;
+  const guides = guideFrame && snap.guides ? guideSpacing(guideFrame, snap.guides) : null;
   if (layout.kind === 'physical') {
     const slot = layout.slots[id];
     if (!slot || change.type === 'resize') return { layout };
@@ -39,8 +42,13 @@ export function changeStageLayout(layout: Layout, id: DeviceId, change: StageCha
       next.nudge_x_mm = round(slot.nudge_x_mm + change.dx, 3);
       next.nudge_y_mm = round(slot.nudge_y_mm + change.dy, 3);
     } else {
-      next.center_x_mm = round(slot.center_x_mm + change.dx);
-      next.center_y_mm = round(slot.center_y_mm + change.dy);
+      const x = slot.center_x_mm + change.dx, y = slot.center_y_mm + change.dy;
+      const nearest = (value: number, origin: number, step: number) => {
+        const line = origin + Math.round((value - origin) / step) * step;
+        return Math.abs(line - value) <= edgeThreshold(8, snap.scale) ? round(line) : round(value);
+      };
+      next.center_x_mm = guideFrame && guides ? nearest(x, guideFrame.x, guides.x) : round(x);
+      next.center_y_mm = guideFrame && guides ? nearest(y, guideFrame.y, guides.y) : round(y);
     }
     return { layout: { ...layout, slots: { ...layout.slots, [id]: next } } };
   }
@@ -53,7 +61,7 @@ export function changeStageLayout(layout: Layout, id: DeviceId, change: StageCha
     for (let i = 0; i < turns; i++) next = { ...next, ...rotateLogical(next) };
   } else if (change.type === 'move') {
     next = { ...next, ...snapLogical({ ...geometrySlot, x: next.x + change.dx, y: next.y + change.dy }, geometry,
-      { id, step: snap.step, enabled: snap.enabled, threshold: edgeThreshold(8, snap.scale) }) };
+      { id, step: snap.step, grid: guides ?? undefined, enabled: snap.enabled, threshold: edgeThreshold(8, snap.scale) }) };
   } else {
     const west = change.handle.includes('w'), north = change.handle.includes('n');
     const horizontal = west || change.handle.includes('e'), vertical = north || change.handle.includes('s');
@@ -138,8 +146,9 @@ function release(gesture: Gesture) {
   if (gesture.svg.hasPointerCapture(gesture.pointer)) gesture.svg.releasePointerCapture(gesture.pointer);
 }
 
-export function useStageGesture({ store, rootRef, profileFor, step = 1, snap = true, labelFor }: {
+export function useStageGesture({ store, rootRef, profileFor, step = 1, snap = true, guides, labelFor }: {
   store: WallStoreApi; profileFor: WallSvgProps['profileFor']; step?: number; snap?: boolean;
+  guides?: GuideGrid;
   labelFor: (id: string) => string; rootRef: RefObject<HTMLElement | null>;
 }) {
   const active = useRef<Gesture | null>(null);
@@ -278,7 +287,7 @@ export function useStageGesture({ store, rootRef, profileFor, step = 1, snap = t
       change = { type: 'rotate', angle: event.shiftKey ? raw : Math.round(raw / 15) * 15 };
     } else change = operation.type === 'resize' ? { ...operation, dx, dy } : { type: 'move', dx, dy, nudge: event.altKey };
     const scale = 1 / Math.hypot(gesture.inverse.a, gesture.inverse.b);
-    gesture.result = changeStageLayout(before.draft, id, change, { step, enabled: snap && !event.altKey, scale });
+    gesture.result = changeStageLayout(before.draft, id, change, { step, enabled: snap && !event.altKey, scale, guides });
     if (gesture.result.layout) {
       const next = panels(gesture.result.layout, profileFor).find(item => item.id === id);
       if (next && !next.missing) {

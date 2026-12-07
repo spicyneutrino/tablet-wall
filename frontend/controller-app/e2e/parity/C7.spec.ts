@@ -32,7 +32,8 @@ test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete,
   expect(sent).toEqual([]);
 
   const save = page.getByRole('dialog', { name: 'Save content' });
-  await page.getByRole('button', { name: 'Save current…' }).click();
+  await page.getByRole('button', { name: 'Save from wall…' }).click();
+  await expect(save.getByText('This will save two-colour.png, Fill from the wall.')).toBeVisible();
   await save.getByLabel('Name').fill('-not a name');
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(save.locator('.field-error')).toHaveText(/Use letters, numbers, spaces, dots, underscores or hyphens/);
@@ -55,7 +56,7 @@ test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete,
   await expect(page.getByRole('button', { name: 'Gone', exact: true })).toBeVisible();
 
   const saveEtag = (await api.config()).etag;
-  await page.getByRole('button', { name: 'Save current…' }).click();
+  await page.getByRole('button', { name: 'Save from wall…' }).click();
   await save.getByLabel('Name').fill('Lobby');
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
@@ -107,7 +108,7 @@ test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete,
   await expect(primary).toHaveAccessibleDescription('This is already on the wall.');
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Save current…' }).click();
+  await page.getByRole('button', { name: 'Save from wall…' }).click();
   await save.getByLabel('Name').fill('Lobby');
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   const replace = page.getByRole('dialog', { name: 'Replace saved content' });
@@ -117,7 +118,7 @@ test('C7 Saved content: an invalid name sends 0 requests. Save, replace, delete,
   await expect(replace).toBeHidden();
   expect(sent).toHaveLength(2);
 
-  await page.getByRole('button', { name: 'Save current…' }).click();
+  await page.getByRole('button', { name: 'Save from wall…' }).click();
   await save.getByLabel('Name').fill('Lobby');
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   await replace.getByRole('button', { name: 'Replace', exact: true }).click();

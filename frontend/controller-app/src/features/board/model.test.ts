@@ -75,11 +75,21 @@ it('raises a showing tablet with a low battery to operator attention', () => {
 });
 
 it('ranks a paint failure over a battery warning and a battery warning over setup noise', () => {
-  const tablet = (status: string, battery: string | null = null, attention = true) => ({ status, battery, attention });
+  const tablet = (status: string, battery: string | null = null, attention = true) => ({ status, online: true, battery, attention });
   expect(primaryProblem([tablet('displayed', 'Critical battery · 9%'), tablet('failed')])?.status).toBe('failed');
   expect(primaryProblem([tablet('displayed', 'Low battery · 19%'), tablet('unplaced')])?.battery).toBe('Low battery · 19%');
   expect(primaryProblem([tablet('unplaced'), tablet('offline')])?.status).toBe('offline');
   expect(primaryProblem([tablet('displayed', null, false)])).toBeNull();
+});
+
+it('calls out an offline unplaced tablet while keeping wall failures first', () => {
+  const server = wall();
+  server.config.layout = configFixture('base').layout;
+  server.roster[B] = deviceFixture(B, { number: 2, online: false });
+  const view = boardView(server, 0);
+  expect(view.summary).toBe('No tablets on the wall');
+  expect(primaryProblem(view.tablets)).toMatchObject({ id: B, word: 'Offline', text: 'Offline · no placement', tone: 'warn' });
+  expect(primaryProblem([...view.tablets, { ...view.tablets[0]!, status: 'failed' }])?.status).toBe('failed');
 });
 
 it('reports low discharging batteries without treating unavailable readings as alerts', () => {

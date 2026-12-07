@@ -19,7 +19,9 @@ system. The server owns ``G_N_to_P``; the client owns its calibrated
 """
 
 import math
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 Matrix = tuple[float, float, float, float, float, float]
 Point = tuple[float, float]
@@ -27,8 +29,37 @@ Point = tuple[float, float]
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 
+class ImagePlacement(BaseModel):
+    """An image anchored to the coordinates of one wall representation."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    space: Literal["logical", "physical"]
+    x: float = Field(ge=-1e9, le=1e9)
+    y: float = Field(ge=-1e9, le=1e9)
+    width: float = Field(gt=0, le=1e9)
+    angle: float = Field(ge=-360, le=360)
+
+
 class GeometryError(ValueError):
     """A measurement or calibration that cannot describe a physical panel."""
+
+
+def image_intersects_wall(
+    placement: ImagePlacement, height: float, bounds: tuple[float, float, float, float]
+) -> bool:
+    x, y, width, wall_height = bounds
+    dx = placement.x - x - width / 2
+    dy = placement.y - y - wall_height / 2
+    angle = math.radians(placement.angle)
+    cos, sin = math.cos(angle), math.sin(angle)
+    # Project both rectangles onto their edge normals.
+    for ax, ay in ((1, 0), (0, 1), (cos, sin), (-sin, cos)):
+        wall_radius = (width * abs(ax) + wall_height * abs(ay)) / 2
+        image_radius = (placement.width * abs(ax * cos + ay * sin)
+                        + height * abs(ay * cos - ax * sin)) / 2
+        if abs(dx * ax + dy * ay) >= wall_radius + image_radius:
+            return False
+    return True
 
 
 def multiply(left: Matrix, right: Matrix) -> Matrix:
@@ -185,6 +216,7 @@ def normalized_source_to_panel(
     bounds: tuple[float, float, float, float],
     source_size: tuple[float, float],
     fit: str = "cover",
+    image_placement: ImagePlacement | None = None,
 ) -> dict[str, Any]:
     """The server-owned ``G_N_to_P`` plus the panel clip and derived body."""
     active_width, active_height = active_size
@@ -192,7 +224,16 @@ def normalized_source_to_panel(
         active_width, active_height, bezels
     )
     panel_to_w = panel_to_wall(active_origin, center_mm, nudge_mm, mount_angle)
-    fit_n_to_w = fit_matrix(bounds, source_size[0], source_size[1], fit)
+    if image_placement is not None and image_placement.space == "physical":
+        width = image_placement.width
+        height = width * source_size[1] / source_size[0]
+        fit_n_to_w = multiply(
+            translate(image_placement.x, image_placement.y),
+            multiply(rotate(image_placement.angle),
+                     (width, 0, 0, height, -width / 2, -height / 2)),
+        )
+    else:
+        fit_n_to_w = fit_matrix(bounds, source_size[0], source_size[1], fit)
     panel_from_source = multiply(inverse(panel_to_w), fit_n_to_w)
     return {
         "panel_from_source": list(panel_from_source),

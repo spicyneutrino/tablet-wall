@@ -52,7 +52,6 @@ test('M3 Calibration save with a mismatched viewport gets 409, and the message n
   expect(recovered.calibrations.find(calibration => calibration.device_id === id)?.profile_revision).toBe(3);
   console.log('M3: real backend 409; saved profile receipt retained; mismatched calibration not saved; inline fix names viewport, zoom and recheck.');
 
-  await page.locator(`#tablet-row-${id}`).click();
   await page.getByRole('button', { name: 'Measure…', exact: true }).click();
   await page.getByRole('button', { name: 'Next: size and bezels', exact: true }).click();
   await page.getByLabel('Width', { exact: true }).fill('215');

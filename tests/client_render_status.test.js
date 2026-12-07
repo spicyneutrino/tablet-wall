@@ -52,6 +52,31 @@ test("new tokens at the same revision repaint cached pixels and obsolete animati
     assert.equal(last(h).token.render_seq, 2);
 });
 
+test("a colour test suspends paint reports until the active scene is visible again", async t => {
+    const h = await connected(t);
+    const overlay = h.document.getElementById("colour-test");
+    h.emit(instruction()); await drain(); h.runAnimationFrames();
+    assert.equal(last(h).status, "displayed");
+
+    h.emit({ type: "set_color", color: "#e04040", test: true });
+    assert.equal(overlay.hidden, false);
+    assert.equal(last(h).status, "blocked");
+    assert.equal(last(h).reason, "color_test");
+    h.emit(instruction(2)); await drain(); h.runAnimationFrames();
+    h.fireIntervals(5000);
+    assert.deepEqual(displayed(h).map(f => f.token.render_seq), [1]);
+
+    h.fireTimers(timer => timer.delay === 5000);
+    assert.equal(overlay.hidden, true);
+    assert.equal(last(h).status, "loading");
+    h.runAnimationFrames();
+    assert.deepEqual(displayed(h).map(f => f.token.render_seq), [1, 2]);
+
+    h.emit({ type: "set_color", color: "#e04040", test: true });
+    h.closeSocket(1006);
+    assert.equal(overlay.hidden, true);
+});
+
 test("logical wall-mode handoff and tokenless protocol2 wall frames remain compatible without invented evidence", async t => {
     const h = await connected(t);
     h.emit(instruction(1, { type: "wall" })); await drain(); h.runAnimationFrames();

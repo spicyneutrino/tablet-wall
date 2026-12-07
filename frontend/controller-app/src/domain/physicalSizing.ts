@@ -40,6 +40,7 @@ type Candidate = { value: number; priority: number };
 type SnapOptions = {
 	mode?: "move" | "resize";
 	step?: number;
+	grid?: { x: number; y: number };
 	enabled?: boolean;
 	threshold?: number;
 	id?: string;
@@ -302,8 +303,13 @@ export function snapLogical(slot: Placement | null | undefined, layout: LogicalL
 	const edges = edgeCandidates(layout, settings.id);
 	const edgeX = closestEdge(edges.x, rawX, threshold);
 	const edgeY = closestEdge(edges.y, rawY, threshold);
-	result.x = edgeX === null ? grid(rawX) : edgeX;
-	result.y = edgeY === null ? grid(rawY) : edgeY;
+	const snapAxis = (raw: number, spacing: number | undefined) => {
+		if (!spacing) return grid(raw);
+		const line = Math.round(raw / spacing) * spacing;
+		return Math.abs(line - raw) <= threshold ? Math.round(line) : grid(raw);
+	};
+	result.x = edgeX === null ? snapAxis(rawX, settings.grid?.x) : edgeX;
+	result.y = edgeY === null ? snapAxis(rawY, settings.grid?.y) : edgeY;
 	return result;
 }
 

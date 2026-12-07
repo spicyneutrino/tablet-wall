@@ -49,7 +49,7 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
     if (!screen) throw new Error('Placed tablet screen must be visible');
     await page.mouse.click(screen.x + screen.width / 2, screen.y + screen.height / 2);
     await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Edit placement', exact: true }).click();
     await select(ids[1]!);
     await expect(page.getByRole('heading', { name: 'Tablet 2', exact: true })).toBeVisible();
     await field('Width', '1');
@@ -131,7 +131,7 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
         mount_angle: [0, 90, 180, 270][index], nudge_x_mm: 0, nudge_y_mm: 0, profile_revision: 1, calibration_revision: 1, participating: true,
       }])) });
     const asset = await api.upload(image); await api.scene({ type: 'image', asset: asset.id, fit: 'cover' });
-    await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+    await page.getByRole('button', { name: 'Tablets', exact: true }).click();
     for (const [index, id] of ids.entries()) {
       await select(id); await expect(page.getByLabel('Turn (degrees)')).toHaveValue(String([0, 90, 180, 270][index]));
     }
@@ -160,7 +160,7 @@ test('A4 Logical: fixed and fit-to-tablets sizing, pack, tile, custom bounds, ro
     await page.getByRole('button', { name: 'Undo layout edit', exact: true }).click();
     await page.getByRole('button', { name: 'Undo layout edit', exact: true }).click();
     expect(sent).toHaveLength(mutations);
-    await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await page.getByRole('button', { name: 'Tablets', exact: true }).click();
     for (const theme of ['light', 'dark']) {
       const toggle = page.getByRole('button', { name: /^Theme:/ });
       for (let turn = 0; turn < 3 && await toggle.getAttribute('aria-label') !== `Theme: ${theme}`; turn++) await toggle.click();

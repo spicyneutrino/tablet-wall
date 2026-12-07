@@ -24,7 +24,7 @@ test('A7 Apply arrangement sends 1 PUT with the ETag from the first edit, and no
   await pixelMatches(1, imageColors.right);
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
   const sent = writes(page);
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   const before = ConfigSchema.parse(await api.config());
   const onwall = () => page.locator('[data-stage="onwall"] [data-screen]').first().getAttribute('x');
   const onwallBefore = await onwall();

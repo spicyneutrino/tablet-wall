@@ -94,6 +94,7 @@ REASONS: Final = frozenset(
         "capability",
         "auth",
         "playback",
+        "color_test",
     }
 )
 ORIENTATIONS: Final = frozenset({0, 90, 180, 270})

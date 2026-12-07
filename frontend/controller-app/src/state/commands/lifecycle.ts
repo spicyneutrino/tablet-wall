@@ -128,7 +128,7 @@ export function wallBlock(server: ServerState): string {
 /** Leaves the store pointing at a tablet that still exists and records what happened where it stays mounted. */
 export function finishLifecycle(store: WallStoreApi, result: { notice: string; select: DeviceId | null; gone: DeviceId[] }) {
   store.setState(state => ({ ui: { ...state.ui, lifecycleNotice: result.notice,
-    selected: result.select, drill: result.select && state.ui.drill ? result.select : null,
+    selected: result.select, drill: null,
     batch: state.ui.batch.filter(id => !result.gone.includes(id)) } }));
 }
 

@@ -7,6 +7,20 @@ test.use({ serverScope: 'parity-C8' });
 const background = (pixel: number[]) => pixel.slice(0, 3).every(channel => channel >= 200);
 const black = (pixel: number[]) => pixel.slice(0, 3).every(channel => channel <= 20);
 
+async function screenPixel(tablet: Tablet) {
+  const png = await tablet.page.screenshot({ clip: { x: 400, y: 225, width: 1, height: 1 }, scale: 'css' });
+  return tablet.page.evaluate(async encoded => {
+    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    image.close();
+    return Array.from(context.getImageData(0, 0, 1, 1).data);
+  }, png.toString('base64'));
+}
+
 async function readyPixels(tablet: Tablet, tabletPixel: (tablet: Tablet, x: number, y: number) => Promise<number[]>,
   ok: (pixel: number[]) => boolean, message: string) {
   await expect.poll(async () => {
@@ -105,7 +119,7 @@ test('C8 Test patterns (grid, black) and colours (all tablets, one tablet) reach
     await readyPixels(tablet, tabletPixel, black, `${tablet.id} shows black`);
   }
 
-  await api.scene({ type: 'color' });
+  const sceneBeforeColour = (await config()).scene;
   recorded.length = 0;
   await page.getByLabel('Red').click();
   await page.getByRole('button', { name: 'All tablets' }).click();
@@ -115,13 +129,17 @@ test('C8 Test patterns (grid, black) and colours (all tablets, one tablet) reach
   expect(recorded[0]?.postDataJSON()).toEqual({ color: '#ef4444' });
   expect(recorded[0]?.headers()).not.toHaveProperty('if-match');
   await expect(page.getByText('Sent to 4 tablets')).toBeVisible();
+  expect(await screenPixel(fleet[0]!)).toEqual([239, 68, 68, 255]);
   for (const tablet of fleet) {
+    const overlay = tablet.page.locator('#colour-test');
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveCSS('background-color', 'rgb(239, 68, 68)');
     await expect.poll(() => tablet.page.evaluate(() =>
       getComputedStyle(document.documentElement).backgroundColor), { timeout: 15_000 })
       .toBe('rgb(239, 68, 68)');
   }
 
-  await page.locator('#tablet-health .row').first().click();
+  await page.locator('[data-stage="preview"]').press('ArrowRight');
   const one = page.getByRole('button', { name: /^This tablet: / });
   await expect(one).toBeVisible();
   const chosenName = (await one.locator('.btn-rest').textContent())!.replace('This tablet: ', '').trim();
@@ -136,12 +154,25 @@ test('C8 Test patterns (grid, black) and colours (all tablets, one tablet) reach
   if (!chosen) throw new Error('The colour command must name a joined tablet.');
   expect(recorded[0]?.postDataJSON()).toEqual({ color: '#3b82f6' });
   await expect(page.getByText(`Sent to ${chosenName}`)).toBeVisible();
+  const overlay = chosen.page.locator('#colour-test');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveCSS('background-color', 'rgb(59, 130, 246)');
+  expect(await screenPixel(chosen)).toEqual([59, 130, 246, 255]);
   await expect.poll(() => chosen.page.evaluate(() =>
     getComputedStyle(document.documentElement).backgroundColor), { timeout: 15_000 }).toBe('rgb(59, 130, 246)');
   for (const tablet of fleet.filter(tablet => tablet.id !== chosen.id)) {
     await expect.poll(() => tablet.page.evaluate(() =>
       getComputedStyle(document.documentElement).backgroundColor), { timeout: 15_000 }).toBe('rgb(239, 68, 68)');
   }
+  const rejoined = fleet.find(tablet => tablet.id !== chosen.id);
+  if (!rejoined) throw new Error('Another tablet must be available for reconnect.');
+  await rejoined.page.reload();
+  await expect.poll(() => rejoined.page.evaluate(() =>
+    getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(239, 68, 68)');
+  await expect(rejoined.page.locator('#colour-test')).toBeHidden();
+  await expect(overlay).toBeHidden({ timeout: 8000 });
+  expect((await config()).scene).toEqual(sceneBeforeColour);
+  await readyPixels(chosen, tabletPixel, black, 'the test reveals the original image again');
 
   expect((await axe(page)).violations).toEqual([]);
   console.log(`${info.project.name}: C8 grid, black and colours reached 4 tablets`);

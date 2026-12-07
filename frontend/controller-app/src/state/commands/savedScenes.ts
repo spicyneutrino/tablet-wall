@@ -41,7 +41,8 @@ export function previewSavedContent(store: WallStoreApi, saved: SavedContent, im
   if (!etag) return false;
   const stored = saved.content;
   const selection = stored.type === 'image'
-    ? { type: 'image' as const, asset: stored.asset, fit: stored.fit, background: stored.background,
+    ? { type: 'image' as const, asset: stored.asset, fit: stored.fit, background: stored.background, transform: stored.transform,
+      testPattern: stored.testPattern,
       ...(image ? { url: image.url, name: image.name, intrinsicWidth: image.width, intrinsicHeight: image.height,
         available: true } : { available: false }) }
     : { type: stored.type };

@@ -5,10 +5,12 @@ import { arrangementDirty } from './drafts/arrangement';
 export function useWallStore<T>(store: WallStoreApi, selector: (state: WallStore) => T): T {
   return useStore(store, selector);
 }
-export const selectStageEditable = (state: WallStore) => state.ui.editLayout && !state.grid?.preview && !state.content.selection;
-export const selectStageMode = (state: WallStore) => state.grid?.preview || arrangementDirty(state.arrangement)
+export const selectStageEditable = (state: WallStore) => state.ui.editLayout && !state.grid?.preview;
+export const selectStageMode = (state: WallStore) => state.ui.editLayout && (state.grid?.preview || arrangementDirty(state.arrangement))
   ? 'arrangement-preview' : state.content.selection ? 'image-preview' : 'live';
-export const selectPreviewLayout = (state: WallStore) => state.grid?.preview?.layout ?? state.arrangement?.draft ?? state.server.config?.layout ?? null;
+export const selectPreviewLayout = (state: WallStore) => (
+  state.ui.editLayout ? state.grid?.preview?.layout ?? state.arrangement?.draft : undefined
+) ?? state.server.config?.layout ?? null;
 export const selectOnWallLayout = (state: WallStore) => state.server.config?.layout ?? null;
 export const selectOnWallContent = (state: WallStore) => state.server.config?.scene.content ?? null;
 export const selectPreviewContent = (state: WallStore) => state.content.selection ?? selectOnWallContent(state);

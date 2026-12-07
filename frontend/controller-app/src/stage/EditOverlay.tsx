@@ -6,6 +6,7 @@ import type { Layout } from '../api/layouts';
 import { panels } from '../domain/stagePanels';
 import { selectDevice } from '../state/store';
 import type { WallStoreApi } from '../state/store';
+import { Button } from '../ui/Button';
 import type { WallSvgProps } from './WallSvg';
 import { positionReadout } from './useStageGesture';
 import type { ResizeHandle, useStageGesture } from './useStageGesture';
@@ -92,20 +93,28 @@ export function EditOverlay({ store, layout, profileFor, statuses, selected, edi
     </svg>
     {editable ? <>
       <div role="toolbar" aria-label="Canvas tools" className="absolute left-2 top-2 flex flex-col gap-1 rounded-[var(--radius-control)] bg-[var(--surface)] p-1 text-[var(--text)] shadow-[var(--shadow-float)]">
-        <button type="button" aria-label="Move selected tablet" aria-pressed="true" title="Move. Arrow keys nudge; Shift moves ten steps."
+        <button type="button" aria-label="Move selected tablet" aria-pressed="true" title="Focus the canvas. Arrow keys nudge; Shift moves ten steps."
           className="grid size-[var(--control-h)] place-items-center rounded bg-[var(--sel-bg)] text-[var(--sel-text)]" onClick={() => svg.current?.focus()}><MousePointer2 size={18} /></button>
         <button type="button" aria-label="Snap to grid and edges" aria-pressed={snap} title="Snap to grid and edges. Alt pauses snapping."
           className={`grid size-[var(--control-h)] place-items-center rounded hover:bg-[var(--tonal)] ${snap ? 'bg-[var(--sel-bg)] text-[var(--sel-text)]' : ''}`} onClick={() => onSnapChange(!snap)}><Magnet size={18} /></button>
         <button type="button" aria-label="Undo layout edit" disabled={!draft?.undo.length} className="grid size-[var(--control-h)] place-items-center rounded hover:bg-[var(--tonal)] disabled:opacity-50" onClick={() => gesture.history('undo')}><Undo2 size={18} /></button>
         <button type="button" aria-label="Redo layout edit" disabled={!draft?.redo.length} className="grid size-[var(--control-h)] place-items-center rounded hover:bg-[var(--tonal)] disabled:opacity-50" onClick={() => gesture.history('redo')}><Redo2 size={18} /></button>
       </div>
-      {selected ? <div data-layout-readout="" className="pointer-events-none absolute right-2 top-2 max-w-[calc(100%-4rem)] rounded bg-[var(--stage-sel)] px-2 py-1 text-[13px] font-semibold text-[var(--stage)]">{layout.kind === 'physical' ? <span>Centre + nudge · </span> : null}<span data-position-readout="">{positionReadout(layout, selected)}</span></div> : null}
-      {selected ? <div className="absolute bottom-2 right-2 flex gap-1 rounded bg-[var(--surface)] p-1 text-[var(--text)] shadow-[var(--shadow-float)]">
-        <button type="button" aria-label="Rotate selected tablet minus 90 degrees" className="grid size-[var(--control-h)] place-items-center rounded hover:bg-[var(--tonal)]" onClick={() => gesture.rotate(-90)}><RotateCcw size={18} /></button>
-        <button type="button" aria-label="Rotate selected tablet 90 degrees" className="grid size-[var(--control-h)] place-items-center rounded hover:bg-[var(--tonal)]" onClick={() => gesture.rotate(90)}><RotateCw size={18} /></button>
+      {selected && panel && !panel.missing ? <div className="tablet-rotation pointer-events-none absolute right-2 top-2 grid max-w-[calc(100%-4rem)] justify-items-end gap-1">
+        <div data-layout-actions="" role="group" aria-label={`Rotate ${label(panel.id)}`}
+          className="pointer-events-auto flex items-center gap-1 rounded-[var(--radius-control)] bg-[var(--surface)] p-1 shadow-[var(--shadow-float)]">
+          <Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label="Rotate selected tablet minus 90 degrees"
+            title="Rotate 90° counterclockwise" onClick={() => gesture.rotate(-90)}><RotateCcw aria-hidden="true" /></Button>
+          <Button variant="secondary" className="min-h-11 whitespace-nowrap" aria-label="Rotate selected tablet 90 degrees"
+            title="Rotate 90° clockwise" onClick={() => gesture.rotate(90)}><RotateCw aria-hidden="true" />Rotate 90°</Button>
+        </div>
+        <div data-layout-readout="" className="rounded bg-[var(--stage-sel)] px-2 py-1 text-[13px] font-semibold text-[var(--stage)]">
+          {layout.kind === 'physical' ? <span>Centre + nudge · </span> : null}
+          <span data-position-readout="">{positionReadout(layout, selected)}</span>
+        </div>
       </div> : null}
     </> : null}
-    <p id={helpId} className="sr-only">Select a tablet. Arrow keys move by the step; Shift moves ten steps. R turns 90 degrees. Escape cancels a drag. Control or Command Z undoes. Use numeric fields to move, resize or turn without dragging.</p>
+    <p id={helpId} className="sr-only">Select a tablet and focus the layout canvas to use shortcuts. Arrow keys move by the step. Shift moves ten steps. R turns 90 degrees. Escape cancels a drag. Control or Command Z undoes. Use numeric fields to move, resize or turn without dragging.</p>
     <div className="sr-only" role="status" aria-label="Layout updates" aria-live="polite" aria-atomic="true">{gesture.message}</div>
   </>;
 }

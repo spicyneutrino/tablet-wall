@@ -5,9 +5,10 @@ import { paths } from '../../api/paths';
 export const UPLOAD_TIMEOUT_MS = 120_000;
 export const UPLOAD_REFUSED = 'Not uploaded: only PNG and JPEG. Export it as PNG and try again.';
 export const UPLOAD_FAILED = 'Upload failed. Try again.';
+export const UPLOAD_UNCERTAIN = 'Upload not confirmed. The server may have received the file. You can retry safely.';
 export const UPLOADS_OFF = 'Uploads are off on this server';
 
-export type UploadStatus = 'queued' | 'uploading' | 'cancelled' | 'refused' | 'failed';
+export type UploadStatus = 'queued' | 'uploading' | 'cancelled' | 'refused' | 'failed' | 'uncertain';
 
 const WILL_UPLOAD: ReadonlySet<UploadStatus> = new Set(['queued', 'uploading']);
 
@@ -27,6 +28,7 @@ export type UploadResult =
   | { kind: 'ready'; asset: ManagedAsset }
   | { kind: 'refused' }
   | { kind: 'failed' }
+  | { kind: 'uncertain' }
   | { kind: 'cancelled' };
 
 export type UploadFile = Pick<File, 'name' | 'type' | 'size'>;
@@ -55,6 +57,7 @@ export function uploadFile(file: UploadFile, options: {
   const xhr: UploadXhr = (options.createXhr ?? createBrowserXhr)();
   let settle: (result: UploadResult) => void = () => {};
   let settled = false;
+  let transferComplete = false;
   const done = new Promise<UploadResult>((resolve) => { settle = resolve; });
   function finish(result: UploadResult) {
     if (settled) return;
@@ -68,18 +71,28 @@ export function uploadFile(file: UploadFile, options: {
     if (!event.lengthComputable || event.total <= 0) return;
     options.onProgress?.(Math.min(100, Math.max(0, event.loaded / event.total * 100)));
   };
-  xhr.upload.onload = () => { options.onTransferComplete?.(); };
+  xhr.upload.onload = () => {
+    transferComplete = true;
+    options.onTransferComplete?.();
+  };
   xhr.onload = () => {
+    const { status } = xhr;
+    if (status === 415) return finish({ kind: 'refused' });
+    if (status >= 400 && status < 500) return finish({ kind: 'failed' });
     let payload: unknown = null;
     try { payload = JSON.parse(xhr.responseText); } catch { payload = null; }
-    const parsed = UploadResponseSchema.safeParse(payload);
-    if (xhr.status >= 200 && xhr.status < 300 && parsed.success) finish({ kind: 'ready', asset: parsed.data.asset });
-    else if (xhr.status === 415) finish({ kind: 'refused' });
-    else finish({ kind: 'failed' });
+    if (status >= 200 && status < 300) {
+      const parsed = UploadResponseSchema.safeParse(payload);
+      if (parsed.success) return finish({ kind: 'ready', asset: parsed.data.asset });
+    } else if ((status === 500 || status === 503 || status === 507) &&
+      typeof payload === 'object' && payload !== null && 'detail' in payload && typeof payload.detail === 'string') {
+      return finish({ kind: 'failed' });
+    }
+    finish({ kind: 'uncertain' });
   };
-  xhr.onerror = () => finish({ kind: 'failed' });
-  xhr.ontimeout = () => finish({ kind: 'failed' });
-  xhr.onabort = () => finish({ kind: 'cancelled' });
+  xhr.onerror = () => finish({ kind: 'uncertain' });
+  xhr.ontimeout = () => finish({ kind: 'uncertain' });
+  xhr.onabort = () => finish({ kind: transferComplete ? 'uncertain' : 'cancelled' });
   xhr.send(file);
   return { done, cancel: () => xhr.abort() };
 }

@@ -16,11 +16,11 @@ function GridFields() {
   const grid = useWallStore(store, state => state.grid);
   if (!grid) return null;
   const input = grid.command;
-  const units = input.kind === 'physical' ? 'mm' : 'logical units';
+  const units = input.kind === 'physical' ? 'mm' : 'canvas units';
   return <div className="grid gap-4">
-    <Field label="Units">{props => <Select {...props} name="kind" value={input.kind}
+    <Field label="Tablet sizing">{props => <Select {...props} name="kind" value={input.kind}
       onChange={event => changeGrid(store, { kind: event.target.value === 'physical' ? 'physical' : 'logical' })}>
-      <option value="logical">Logical units</option><option value="physical">Measured millimetres</option>
+      <option value="logical">Use screen shapes</option><option value="physical">Use measured sizes (mm)</option>
     </Select>}</Field>
     <div className="grid grid-cols-2 gap-4">
       {(['columns', 'rows', 'gap', 'padding'] as const).map(key => <Field key={key}
@@ -80,7 +80,7 @@ function GridMembers() {
             </div>
             <details>
               <summary className="t-label cursor-pointer rounded-control p-2 hover:bg-tonal focus-visible:outline-2 focus-visible:outline-focus">
-                {input.kind === 'logical' ? `${member.size.w} × ${member.size.h} logical units · ${member.sizeSource}` : 'Mount angle'}</summary>
+                {input.kind === 'logical' ? `${member.size.w} × ${member.size.h} canvas units · ${member.sizeSource}` : 'Mount angle'}</summary>
               {input.kind === 'logical' ? <div className="grid grid-cols-2 gap-3 pt-2">
                 {(['w', 'h'] as const).map(key => <Field key={key} label={`${key === 'w' ? 'Width' : 'Height'} for ${name}`}>
                   {props => <Input {...props} name={`${id}-${key}`} type="number" min={1} step={1} required
@@ -143,7 +143,10 @@ export default function GridBuilder() {
       store.setState(state => ({ ui: { ...state.ui, gridBuilderOpen: true } }));
     }}><span className="thumb add"><Grid2x2Plus aria-hidden="true" /></span><span className="src-name">{grid?.dirty || grid?.preview ? 'Edit grid…' : 'New grid…'}</span></Button>
     <SideSheet open={open} onOpenChange={value => store.setState(state => ({ ui: { ...state.ui, gridBuilderOpen: value } }))} title="Build grid">
-      <form className="grid gap-6" aria-label="Build grid" onSubmit={event => { event.preventDefault(); void preview(); }}>
+      <form className="grid gap-6" aria-label="Build grid" onKeyDown={event => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement
+          && event.target.type === 'number') event.preventDefault();
+      }} onSubmit={event => { event.preventDefault(); void preview(); }}>
         <p className="t-body">Choose the shape and tablet order. Preview leaves the wall unchanged.</p>
         <fieldset className="grid gap-6 min-w-0" disabled={working}>
           <legend className="sr-only">Grid inputs</legend>

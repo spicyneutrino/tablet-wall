@@ -17,6 +17,7 @@ function setup() {
 afterEach(() => vi.useRealTimers());
 it('a remote adoption keeps a dirty arrangement and sets conflict; On wall follows server truth', () => {
   const { store, session } = setup();
+  store.setState(state => ({ ui: { ...state.ui, editLayout: true } }));
   editArrangement(store, { type: 'edit', layout: { ...configFixture('base').layout, width: 200 } });
   const before = store.getState().arrangement!;
   session.ingest({ ...configFixture('remote'), layout: { ...configFixture('remote').layout, width: 300 } });

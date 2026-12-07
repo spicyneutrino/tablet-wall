@@ -13,9 +13,11 @@ import type { Load } from '../server/model';
 import { DEFAULT_DWELL_MS, MAX_ITEMS, isVideo, moved, parseSeconds, playlistSummary, secondsText } from './model';
 
 type Removed = { item: PlaylistItem; index: number; name: string };
-type Focus = { row: number; action: 'up' | 'down' | 'remove'; n: number };
+type Focus = { row: number; action: 'up' | 'down' | 'remove' };
 
-export default function PlaylistEditor({ media, ready }: { media: Load<Media>; ready: boolean }) {
+export default function PlaylistEditor({ media, ready, refreshMedia }: {
+  media: Load<Media>; ready: boolean; refreshMedia: () => Promise<Media | null>;
+}) {
   const { store, session } = useShell();
   const playlist = useWallStore(store, state => state.playlist);
   const [pending, setPending] = useState<(string | undefined)[]>([]);
@@ -24,15 +26,25 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [focus, setFocus] = useState<Focus | null>(null);
   const list = useRef<HTMLOListElement>(null);
+  const pendingAdd = useRef<symbol | null>(null);
   const headingId = useId();
 
-  const assets = media.kind === 'ready' ? media.value.assets : [];
+  const assets = new Map<string, ManagedAsset>();
+  if (media.kind === 'ready') {
+    for (const asset of media.value.assets) {
+      if (!assets.has(asset.id)) assets.set(asset.id, asset);
+    }
+  }
+  const hidden = new Set(media.kind === 'ready' ? media.value.removed : []);
+  const choices = [...assets.values()].filter(asset => !hidden.has(asset.id));
+  const selected = choices.find(asset => asset.id === adding) ?? choices[0];
   const items = playlist.draft?.items ?? [];
   const loop = playlist.draft?.loop ?? false;
-  const lookup = (id: string): ManagedAsset | undefined => assets.find(asset => asset.id === id);
-  const nameOf = (item: PlaylistItem) => lookup(item.asset)?.name ?? 'Image no longer available';
+  const nameOf = (item: PlaylistItem) => assets.get(item.asset)?.name ?? 'Image no longer available';
   const errors = items.map((_, index) => {
     const text = pending[index];
     if (text === undefined) return '';
@@ -46,6 +58,7 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
   useEffect(() => {
     if (focus) list.current?.querySelector<HTMLElement>(`[data-row="${focus.row}"][data-action="${focus.action}"]`)?.focus();
   }, [focus]);
+  useEffect(() => () => { pendingAdd.current = null; }, []);
 
   function commit(next: PlaylistItem[], nextLoop = loop) {
     const value: Playlist | null = !next.length && !playlist.saved ? null : { ...playlist.draft, items: next, loop: nextLoop };
@@ -68,7 +81,7 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
     edited(`Moved ${nameOf(items[index]!)} to position ${to + 1} of ${items.length}.`);
     setPending(current => moved(items.map((_, at) => current[at]), index, to));
     commit(moved(items, index, to));
-    setFocus({ row: to, action: to === 0 ? 'down' : to === items.length - 1 ? 'up' : action, n: Date.now() });
+    setFocus({ row: to, action: to === 0 ? 'down' : to === items.length - 1 ? 'up' : action });
   }
   function remove(index: number) {
     const item = items[index]!;
@@ -76,7 +89,7 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
     setRemoved({ item, index, name: nameOf(item) });
     setPending(current => items.map((_, at) => current[at]).filter((_, at) => at !== index));
     commit(items.filter((_, at) => at !== index));
-    setFocus(items.length > 1 ? { row: Math.min(index, items.length - 2), action: 'remove', n: Date.now() } : null);
+    setFocus(items.length > 1 ? { row: Math.min(index, items.length - 2), action: 'remove' } : null);
   }
   function undo() {
     if (!removed) return;
@@ -86,33 +99,56 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
     setRemoved(null);
     setPending(current => { const restored = [...current]; restored.splice(removed.index, 0, undefined); return restored; });
     commit(next);
-    setFocus({ row: removed.index, action: 'remove', n: Date.now() });
+    setFocus({ row: removed.index, action: 'remove' });
   }
-  function add() {
-    const id = adding || assets[0]?.id;
-    const asset = assets.find(candidate => candidate.id === id);
-    if (!asset) return;
-    edited(`Added ${asset.name} as item ${items.length + 1}.`);
-    commit([...items, { asset: asset.id as PlaylistItem['asset'], dwell_ms: isVideo(asset) && asset.durationMs ? asset.durationMs : DEFAULT_DWELL_MS }]);
+  async function add() {
+    const asset = selected;
+    if (!asset || pendingAdd.current || discarding) return;
+    const request = Symbol();
+    pendingAdd.current = request;
+    setChecking(true);
+    const latest = await refreshMedia();
+    if (pendingAdd.current !== request) return;
+    pendingAdd.current = null;
+    setChecking(false);
+    if (!latest) { setMessage('Couldn’t check the image library. Try again.'); return; }
+    if (latest.removed.includes(asset.id) || !latest.assets.some(entry => entry.id === asset.id)) {
+      setMessage(`“${asset.name}” is no longer in the library. Choose another image.`);
+      return;
+    }
+    const draft = store.getState().playlist.draft;
+    const next = draft?.items ?? [];
+    if (next.length >= MAX_ITEMS) return;
+    edited(`Added ${asset.name} as item ${next.length + 1}.`);
+    editPlaylist(store, { type: 'edit', value: { ...draft, loop: draft?.loop ?? false,
+      items: [...next, { asset: asset.id, dwell_ms: isVideo(asset) && asset.durationMs ? asset.durationMs : DEFAULT_DWELL_MS }] } });
   }
   async function save() {
     setSaving(true);
     setMessage('');
     setRemoved(null);
     const outcome = await savePlaylist(store, session);
+    if (outcome.kind === 'rejected' && outcome.status === 422) await refreshMedia();
     setSaving(false);
     setMessage(outcome.kind === 'ok' ? 'Playlist saved.' : playlistOutcomeMessage(outcome));
   }
   async function reload(mode: 'keep' | 'discard') {
+    if (discarding) return;
+    if (mode === 'discard') {
+      pendingAdd.current = null;
+      setChecking(false);
+      setDiscarding(true);
+    }
     setRemoved(null);
     const outcome = await loadPlaylist(store, session, mode);
+    if (mode === 'discard') setDiscarding(false);
     setMessage(outcome.kind === 'ok' ? '' : playlistOutcomeMessage(outcome));
   }
 
   const saveReason = playlist.conflict ? 'Choose Keep my edits or Use the saved playlist first.'
     : invalid ? 'Fix the seconds shown in red first.' : !items.length ? 'Add at least one image first.'
     : !playlist.dirty ? 'No changes to save.' : !playlist.etag ? 'Reload the playlist first.' : null;
-  const addReason = media.kind === 'loading' ? 'Reading the image list…' : !assets.length ? 'Upload an image first.'
+  const addReason = media.kind === 'loading' ? 'Reading the image list…' : !choices.length ? 'Upload an image first.'
     : items.length >= MAX_ITEMS ? `A playlist holds up to ${MAX_ITEMS} items.` : null;
 
   return <section className="playback-block" aria-labelledby={headingId}>
@@ -131,7 +167,7 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
     {ready && !items.length ? <p className="t-body">No images yet. Pick one below and choose Add.</p> : null}
     <ol className="playlist-rows" aria-label="Playlist order" ref={list}>
       {items.map((item, index) => {
-        const asset = lookup(item.asset);
+        const asset = assets.get(item.asset);
         const name = nameOf(item);
         const text = pending[index] ?? secondsText(item.dwell_ms);
         const errorId = `${headingId}-dwell-${index}`;
@@ -163,11 +199,12 @@ export default function PlaylistEditor({ media, ready }: { media: Load<Media>; r
     {removed ? <p className="t-body playlist-undo">Removed {removed.name}. <Button variant="ghost" size="sm" onClick={undo}>Undo</Button></p> : null}
     <p className="sr-only" role="status">{announce}</p>
     <div className="playback-add">
-      <Select aria-label="Image to add" value={adding || assets[0]?.id || ''} disabled={!assets.length} onChange={event => setAdding(event.target.value)}>
-        {assets.length ? assets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>) : <option value="">No images yet</option>}
+      <Select aria-label="Image to add" value={selected?.id ?? ''} disabled={checking || discarding || !choices.length} onChange={event => setAdding(event.target.value)}>
+        {choices.length ? choices.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>) : <option value="">No images available</option>}
       </Select>
-      {addReason ? <Button variant="secondary" disabled disabledReason={addReason}><Plus aria-hidden="true" />Add</Button>
-        : <Button variant="secondary" onClick={add}><Plus aria-hidden="true" />Add</Button>}
+      {checking || discarding ? <Button variant="secondary" busy busyLabel={checking ? 'Checking…' : 'Loading saved playlist…'}><Plus aria-hidden="true" />Add</Button>
+        : addReason ? <Button variant="secondary" disabled disabledReason={addReason}><Plus aria-hidden="true" />Add</Button>
+          : <Button variant="secondary" onClick={() => void add()}><Plus aria-hidden="true" />Add</Button>}
     </div>
     <div className="playback-footer">
       <Label className="playback-loop"><Switch checked={loop} disabled={!items.length}

@@ -76,10 +76,10 @@ test('X12 Under `pointer: coarse`, every control is at least 44 px tall, and a t
       await expect(page.locator('#tablet-health .state-ok')).toHaveCount(4, { timeout: 20_000 });
       await sweep(page, at('wall'));
 
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).tap();
-      await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('button', { name: 'Tablets', exact: true }).tap();
+      await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await sweep(page, at('edit layout'));
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).tap();
+      await page.getByRole('button', { name: 'Content', exact: true }).tap();
 
       await page.getByRole('button', { name: 'Server', exact: true }).tap();
       const sheet = page.getByRole('dialog', { name: 'Server', exact: true });

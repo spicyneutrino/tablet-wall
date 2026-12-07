@@ -18,22 +18,23 @@ test('T2 Form drafts are kept per device when switching tablets and when a remot
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
   const name = page.getByLabel('Name', { exact: true });
   const model = page.getByLabel('Model', { exact: true });
+  const picker = page.getByLabel('Select tablet');
 
   await page.locator(`#tablet-row-${first.id}`).click();
   await expect(page.locator('#tablet-title')).toBeVisible();
   await name.fill('A draft');
   await model.selectOption('manual');
 
-  await page.locator(`#tablet-row-${second.id}`).click();
+  await picker.selectOption(second.id);
   await expect(name).toHaveValue('');
   await name.fill('B draft');
   await model.selectOption('google-pixel-c');
 
-  await page.locator(`#tablet-row-${first.id}`).click();
+  await picker.selectOption(first.id);
   await expect(name).toHaveValue('A draft');
   await expect(model).toHaveValue('manual');
 
-  await page.locator(`#tablet-row-${second.id}`).click();
+  await picker.selectOption(second.id);
   await expect(name).toHaveValue('B draft');
   await expect(model).toHaveValue('google-pixel-c');
   expect(recorded).toEqual([]);
@@ -43,7 +44,7 @@ test('T2 Form drafts are kept per device when switching tablets and when a remot
   const renamed = await api.request.patch(`/api/v3/devices/${first.id}`, {
     headers: { 'If-Match': beforeName.etag }, data: { label: 'Remote name' } });
   expect(renamed.ok(), await renamed.text()).toBe(true);
-  await page.locator(`#tablet-row-${first.id}`).click();
+  await picker.selectOption(first.id);
   await expect(page.locator('#tablet-title')).toHaveText('Remote name');
   await expect(name).toHaveValue('A draft');
   await expect(page.getByText('The saved name changed elsewhere. Keep yours or use the current name.')).toBeVisible();
@@ -53,7 +54,7 @@ test('T2 Form drafts are kept per device when switching tablets and when a remot
   const assigned = await api.request.put(`/api/v3/tablet-assignments/${second.id}`, {
     headers: { 'If-Match': beforeModel.etag }, data: { mode: 'explicit', model_id: 'ipad-air-2' } });
   expect(assigned.ok(), await assigned.text()).toBe(true);
-  await page.locator(`#tablet-row-${second.id}`).click();
+  await picker.selectOption(second.id);
   await expect(page.locator('.tablet-facts')).toContainText('iPad Air 2');
   await expect(model).toHaveValue('google-pixel-c');
   await expect(page.getByText('The saved model changed elsewhere. Keep yours or use the current model.')).toBeVisible();
@@ -71,7 +72,7 @@ test('T2 Form drafts are kept per device when switching tablets and when a remot
   await expect.poll(async () => ConfigSchema.parse(await api.config()).tablet_assignments[DeviceIdSchema.parse(second.id)]?.model_id).toBe('google-pixel-c');
 
   // The other tablet's draft is untouched by all of it.
-  await page.locator(`#tablet-row-${first.id}`).click();
+  await picker.selectOption(first.id);
   await expect(name).toHaveValue('A draft');
   await expect(model).toHaveValue('manual');
 });

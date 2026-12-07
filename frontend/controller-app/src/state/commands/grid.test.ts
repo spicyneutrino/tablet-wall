@@ -2,10 +2,10 @@ import { expect, it, vi } from 'vitest';
 import { ConfigEtagSchema } from '../../api/etag';
 import { GridCommandSchema, GridPreviewSchema } from '../../api/grid';
 import type { GridPreview } from '../../api/grid';
-import { A } from '../../session/testFixtures';
-import type { Session } from '../../session/session';
+import { A, configFixture } from '../../session/testFixtures';
+import { createSession, type Session } from '../../session/session';
 import { createGrid } from '../drafts/grid';
-import { createWallStore } from '../store';
+import { createWallStore, editContent } from '../store';
 import type { WallStoreApi } from '../store';
 import { applyGrid, gridOutdated } from './grid';
 
@@ -43,6 +43,25 @@ it('apply sends the preview guards and base ETag, then clears the draft it appli
   expect(send.request).toHaveBeenCalledExactlyOnceWith('POST', '/api/v3/grid',
     expect.objectContaining({ guards: preview.guards, device_ids: [A] }), expect.objectContaining({ ifMatch: 'base' }));
   expect(store.getState().grid).toBeNull();
+});
+
+it('keeps a content conflict when a newer config has overtaken the grid receipt', async () => {
+  const store = setup();
+  const wall = createSession({ store, isDirty: () => false });
+  try {
+    wall.ingest(configFixture('base'));
+    editContent(store, { type: 'select', selection: { type: 'calibration' }, etag: base });
+    const remote = configFixture('remote');
+    const send = { request: vi.fn(async () => {
+      wall.ingest(remote);
+      return { kind: 'ok', value: remote, commandEtag: next } as const;
+    }) } as unknown as Session;
+    await applyGrid(store, send);
+    expect(store.getState().grid).toBeNull();
+    expect(store.getState().content).toMatchObject({ baseEtag: base, conflict: true });
+  } finally {
+    wall.destroy();
+  }
 });
 
 it('a guard refusal keeps the preview and inputs, and names the connection or viewport change', async () => {

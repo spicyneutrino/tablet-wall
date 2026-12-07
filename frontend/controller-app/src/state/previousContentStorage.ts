@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { SceneInputSchema } from '../api/scene';
+import { SceneInputSchema, SceneSchema } from '../api/scene';
 import type { PreviousContent } from './previousContent';
 
 const KEY = 'tablet-wall-previous-content-v1';
 const Stored = z.object({
-  selection: SceneInputSchema,
+  selection: SceneSchema,
   published: SceneInputSchema,
   generation: z.string().min(1),
   stale: z.boolean().optional(),

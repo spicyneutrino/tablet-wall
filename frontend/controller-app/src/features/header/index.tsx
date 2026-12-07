@@ -1,4 +1,4 @@
-import { Server, SunMoon } from 'lucide-react';
+import { ArrowLeft, Server, SunMoon, Tablet } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import StatusSummary from './StatusSummary';
@@ -6,7 +6,7 @@ import SignedOut from './SignedOut';
 import { useShell } from '../preview/ShellContext';
 import { useWallStore } from '../../state/hooks';
 
-export default function Header() {
+export default function Header({ page = 'wall' }: { page?: 'wall' | 'devices' }) {
   const { store } = useShell();
   const server = useWallStore(store, state => state.server);
   const serverOpen = useWallStore(store, state => state.ui.serverOpen);
@@ -19,11 +19,20 @@ export default function Header() {
     setTheme(next);
   }
   return <header className="appbar">
-    <span className="wall-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-    <h1 className="t-heading app-name">Tablet wall</h1>
-    <StatusSummary />
-    <SignedOut />
+    <div className="header-context">
+      <div className="header-brand">
+        <span className="wall-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+        <h1 className="t-heading app-name">Tablet wall</h1>
+      </div>
+      {page === 'wall' && <StatusSummary />}
+      <SignedOut />
+    </div>
     <div className="header-actions">
+      <a className="btn btn-ghost device-page-link" href={page === 'wall' ? '?view=devices' : './'}
+        aria-label={page === 'wall' ? 'Devices' : 'Back to wall'}>
+        {page === 'wall' ? <Tablet aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}
+        <span>{page === 'wall' ? 'Devices' : 'Wall'}</span>
+      </a>
       <Button variant="ghost" className="server-button" aria-label="Server" aria-pressed={serverOpen}
         onClick={() => store.setState(state => ({ ui: { ...state.ui, serverOpen: true } }))}>
         <Server aria-hidden="true" /><span>Server</span>

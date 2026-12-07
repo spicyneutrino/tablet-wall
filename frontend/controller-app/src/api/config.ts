@@ -21,6 +21,7 @@ export const CapabilitiesSchema = z.looseObject({ layout_kinds: z.array(z.enum([
   uploads: z.boolean(), diagnostics: z.boolean(), login_supported: z.boolean() });
 export const ConfigSchema = z.looseObject({ schema: z.literal(2), operator_state_version: z.literal(1), revision: z.int().nonnegative(),
   generation: z.string().min(1), etag: ConfigEtagSchema, layout: LayoutSchema, scene: z.looseObject({ content: SceneSchema }),
+  grid_layout_key: z.string().regex(/^[0-9a-f]{32}$/).nullable().optional(),
   previous_layout_saved: z.string().nullable().optional(),
   displays: z.array(DisplaySchema), calibrations: z.array(CalibrationSchema), referenced_displays: z.array(DisplaySchema), referenced_calibrations: z.array(CalibrationSchema),
   tablet_models: z.record(z.string(), TabletModelSchema), tablet_assignments: z.record(DeviceIdSchema, TabletAssignmentSchema),

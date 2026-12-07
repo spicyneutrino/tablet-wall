@@ -1,4 +1,5 @@
 import type { DeviceId } from './devices';
+import type { Image } from './images';
 
 const segment = encodeURIComponent;
 const device = (id: DeviceId) => `/api/v3/devices/${segment(id)}` as const;
@@ -7,6 +8,7 @@ const saved = (kind: 'scenes' | 'layouts' | 'logical-layouts', name: string, rep
 
 export const paths = {
   config: '/api/v3/config', devices: '/devices', images: '/api/v3/images', scene: '/api/v3/scene',
+  removeImage: (id: Image['id']) => `/api/v3/images/${segment(id)}` as const,
   upload: (name: string) => `/uploads?name=${segment(name)}` as const,
   testPattern: '/api/v3/test-pattern',
   color: (id?: DeviceId) => id ? `/devices/${segment(id)}/color` as const : '/devices/color',

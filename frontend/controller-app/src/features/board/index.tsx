@@ -1,6 +1,7 @@
 import { CircleCheck, CircleHelp, Square, SquareCheck, TriangleAlert, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { DeviceId } from '../../api/devices';
+import { entries } from '../../domain/layout';
 import { BATCH_WORD, runDeviceBatch } from '../../state/commands/devices';
 import type { BatchResult, BatchStatus } from '../../state/commands/devices';
 import { useShell } from '../preview/ShellContext';
@@ -22,6 +23,8 @@ export default function Board() {
   const { store, session } = useShell();
   const { tablets, loading, firstRun, unreachable, lastReport, server } = useShellView();
   const selected = useWallStore(store, state => state.ui.selected);
+  const editLayout = useWallStore(store, state => state.ui.editLayout);
+  const draft = useWallStore(store, state => state.arrangement?.draft);
   const batchMode = useWallStore(store, state => state.ui.batchMode);
   const batch = useWallStore(store, state => state.ui.batch);
   const [now, setNow] = useState(Date.now);
@@ -68,13 +71,18 @@ export default function Board() {
         const age = reportAge(tablet.lastSeen, now);
         const battery = batteryAlert(server.roster[tablet.id], !!server.rosterError || server.rosterUnreachable);
         const member = batch.includes(tablet.id);
+        const opensDialog = !batchMode && (!editLayout || !entries(draft)[tablet.id]);
         return <li key={tablet.id}><Button variant="ghost" className="row tablet-row" id={`tablet-row-${tablet.id}`}
           data-device-id={tablet.id} data-status={tablet.status} data-needs-attention={tablet.attention}
           aria-current={!batchMode && selected === tablet.id ? 'true' : undefined}
           aria-pressed={batchMode ? member : undefined}
+          aria-haspopup={opensDialog ? 'dialog' : undefined}
           aria-describedby={`tablet-report-${tablet.id}`}
-          onClick={() => batchMode ? toggleBatch(tablet.id)
-            : store.setState(state => ({ ui: { ...state.ui, selected: tablet.id, drill: tablet.id } }))}>
+          onClick={event => {
+            if (batchMode) { toggleBatch(tablet.id); return; }
+            if (opensDialog) event.currentTarget.focus();
+            store.setState(state => ({ ui: { ...state.ui, selected: tablet.id, drill: opensDialog ? tablet.id : null } }));
+          }}>
           {batchMode ? <span className="batch-check" aria-hidden="true">{member ? <SquareCheck /> : <Square />}</span> : null}
           <span className="num">{tablet.number ?? '?'}</span>
           <span className="tablet-identity"><span className="row-name">{tablet.name}</span><span className="t-caption">{tablet.model}</span></span>

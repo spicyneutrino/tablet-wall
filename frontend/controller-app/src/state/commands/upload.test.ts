@@ -55,31 +55,36 @@ it('reports a 415 as a refusal without showing the server body', async () => {
   expect(UPLOAD_REFUSED).toBe('Not uploaded: only PNG and JPEG. Export it as PNG and try again.');
 });
 
-it('reports a 500, a network error and a timeout as a retryable failure', async () => {
-  const server = fakeXhr();
-  const serverHandle = uploadFile(file('a.png'), { createXhr: () => server });
-  server.finish(500, JSON.stringify({ detail: 'upload failed (OSError)' }));
-  await expect(serverHandle.done).resolves.toEqual({ kind: 'failed' });
+it.each([422, 500, 503, 507])('reports the server’s explicit %s response as a retryable failure', async (status) => {
+  const xhr = fakeXhr();
+  const handle = uploadFile(file('a.png'), { createXhr: () => xhr });
+  xhr.finish(status, JSON.stringify({ detail: 'upload failed' }));
+  await expect(handle.done).resolves.toEqual({ kind: 'failed' });
   expect(UPLOAD_FAILED).toBe('Upload failed. Try again.');
-
-  const network = fakeXhr();
-  const networkHandle = uploadFile(file('b.png'), { createXhr: () => network });
-  network.onerror?.();
-  await expect(networkHandle.done).resolves.toEqual({ kind: 'failed' });
-
-  const timeout = fakeXhr();
-  const timeoutHandle = uploadFile(file('c.png'), { createXhr: () => timeout });
-  timeout.ontimeout?.();
-  await expect(timeoutHandle.done).resolves.toEqual({ kind: 'failed' });
 });
 
-it('reports malformed and incomplete success bodies as a failure', async () => {
+it.each(['onerror', 'ontimeout'] as const)('reports %s with a missing response as uncertain', async (event) => {
+  const xhr = fakeXhr();
+  const handle = uploadFile(file('a.png'), { createXhr: () => xhr });
+  xhr.upload.onload?.();
+  xhr[event]?.();
+  await expect(handle.done).resolves.toEqual({ kind: 'uncertain' });
+});
+
+it('reports malformed and incomplete success bodies as uncertain', async () => {
   for (const body of ['{unreadable', '{}', JSON.stringify({ state: 'ready', asset: { name: 'x' } })]) {
     const xhr = fakeXhr();
     const handle = uploadFile(file('a.png'), { createXhr: () => xhr });
     xhr.finish(201, body);
-    await expect(handle.done).resolves.toEqual({ kind: 'failed' });
+    await expect(handle.done).resolves.toEqual({ kind: 'uncertain' });
   }
+});
+
+it.each([500, 502, 503, 504])('reports an unrecognized %s response as uncertain', async (status) => {
+  const xhr = fakeXhr();
+  const handle = uploadFile(file('a.png'), { createXhr: () => xhr });
+  xhr.finish(status, '<html>Upstream error</html>');
+  await expect(handle.done).resolves.toEqual({ kind: 'uncertain' });
 });
 
 it('cancels the transfer by aborting the request', async () => {
@@ -88,6 +93,14 @@ it('cancels the transfer by aborting the request', async () => {
   handle.cancel();
   expect(xhr.aborted).toBe(true);
   await expect(handle.done).resolves.toEqual({ kind: 'cancelled' });
+});
+
+it('reports an abort after transfer as uncertain', async () => {
+  const xhr = fakeXhr();
+  const handle = uploadFile(file('a.png'), { createXhr: () => xhr });
+  xhr.upload.onload?.();
+  handle.cancel();
+  await expect(handle.done).resolves.toEqual({ kind: 'uncertain' });
 });
 
 it('formats byte sizes for the queue', () => {
@@ -101,7 +114,7 @@ it('counts only the files that will upload in the queue heading', () => {
   expect(queueHeading(['refused', 'uploading', 'queued'], 0)).toBe('Uploading 1 of 2');
   expect(queueHeading(['refused', 'uploading'], 1)).toBe('Uploading 2 of 2');
   expect(queueHeading(['failed', 'uploading'], 0)).toBe('Uploading 1 of 1');
-  expect(queueHeading(['refused', 'cancelled', 'failed'], 0)).toBe('Uploads finished');
+  expect(queueHeading(['refused', 'cancelled', 'failed', 'uncertain'], 0)).toBe('Uploads finished');
   expect(queueHeading([], 0)).toBe('Uploads finished');
 });
 

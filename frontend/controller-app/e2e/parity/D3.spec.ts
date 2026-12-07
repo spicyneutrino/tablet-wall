@@ -31,7 +31,7 @@ test('D3 A second controller\'s write marks the ETag stale. With a dirty draft, 
   const banner = mine.locator('#conflict');
   const apply = mine.getByRole('button', { name: 'Apply layout', exact: true });
   const draft = async (page: Page, name: string) => {
-    await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await page.getByRole('button', { name: 'Tablets', exact: true }).click();
     await page.getByRole('button', { name: name, exact: true }).click();
   };
   try {

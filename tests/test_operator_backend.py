@@ -341,6 +341,81 @@ def test_contain_requires_capability_and_cached_logical_v3_still_works(client, a
         assert not status(client)["render"]["current"]
 
 
+def test_positioned_image_requires_a_client_that_can_draw_the_transform(client, asset_dir):
+    register(client)
+    logical(client)
+    original = image_scene(client, asset_dir)["scene"]["content"]
+    transform = {"space": "logical", "x": 300, "y": 400, "width": 360, "angle": 90}
+    with client.websocket_connect(url()) as legacy:
+        receive(legacy, "render")
+        response = client.put("/api/v3/scene", headers=headers(client), json={"content": {
+            "type": "image", "asset": original["asset"], "transform": transform}})
+        response.raise_for_status()
+        frame = receive(legacy, "render")
+        assert frame["scene"]["content"] == {"type": "color"}
+        assert frame["token"]["asset"] is None
+        ack(legacy, frame)
+        assert status(client)["render"]["state"] == "unsupported"
+        assert "Refresh the tablet's wall page" in status(client)["mapping"]["reason"]
+    with client.websocket_connect(f"/ws/device?device_id={A}&protocol=2&caps=image") as legacy:
+        assert receive(legacy, "wall")["scene"]["content"] == {"type": "color"}
+    with client.websocket_connect(url(caps=f"{CAPS},image_transform")) as updated:
+        frame = receive(updated, "render")
+        assert frame["scene"]["content"]["transform"] == transform
+        ack(updated, frame)
+        assert status(client)["render"]["current"]
+
+
+@pytest.mark.parametrize(("space", "edge"), [("logical", 600), ("physical", 65)])
+def test_positioned_scene_must_intersect_wall(client, asset_dir, space, edge):
+    register(client)
+    if space == "physical":
+        measurements()
+        physical(client)
+    else:
+        logical(client)
+    asset = image_scene(client, asset_dir)["scene"]["content"]["asset"]
+    transform = {"space": space, "x": edge + 20, "y": 100 if space == "logical" else 0, "width": 100, "angle": 90}
+    content = {"type": "image", "asset": asset, "transform": transform}
+    client.put("/api/v3/scene", headers=headers(client), json={"content": content}).raise_for_status()
+    before = config(client)
+    transform["x"] = edge + 40
+    response = client.put("/api/v3/scene", headers=headers(client), json={"content": content})
+    assert response.status_code == 422
+    assert "outside the wall" in response.json()["detail"]
+    assert config(client)["etag"] == before["etag"]
+    assert config(client)["scene"] == before["scene"]
+
+    if space == "logical":
+        assert client.put("/scene", json={"content": content}).status_code == 422
+        client.put("/api/v3/scenes/positioned", headers=headers(client)).raise_for_status()
+        logical(client, width=500)
+        client.put("/api/v3/scene", headers=headers(client), json={"content": {"type": "color"}}).raise_for_status()
+        before = config(client)
+        response = client.post("/api/v3/scenes/positioned/recall", headers=headers(client))
+        assert response.status_code == 422
+        assert "outside the wall" in response.json()["detail"]
+        assert client.post("/scenes/positioned/recall").status_code == 422
+        assert config(client)["etag"] == before["etag"]
+        assert config(client)["scene"] == before["scene"]
+
+
+def test_positioned_scene_uses_fitted_bounds_for_legacy_layout(client, asset_dir, monkeypatch):
+    register(client)
+    logical(client)
+    asset = image_scene(client, asset_dir)["scene"]["content"]["asset"]
+    legacy = {**main.wall["layout"], "width": 3600, "sizing": {"mode": "tablets", "padding": 0}}
+    monkeypatch.setitem(main.wall, "layout", legacy)
+    before = config(client)
+    transform = {"space": "logical", "x": 2000, "y": 400, "width": 100, "angle": 0}
+    response = client.put("/api/v3/scene", headers=headers(client), json={"content": {
+        "type": "image", "asset": asset, "transform": transform}})
+    assert response.status_code == 422
+    assert "outside the wall" in response.json()["detail"]
+    assert config(client)["etag"] == before["etag"]
+    assert config(client)["scene"] == before["scene"]
+
+
 def test_physical_colour_and_pinned_calibration_health(client):
     register(client)
     measurements()
@@ -457,7 +532,7 @@ def test_model_match_is_suggestion_until_confirmed_and_preserves_decisions(clien
     telemetry = dict(screen_width=768, screen_height=1024, screen_dpr=2, platform_family="ios")
     register(client, **telemetry)
     current = config(client)
-    assert current["runtime"]["devices"][A]["model_suggestions"] == ["ipad-air-2"]
+    assert current["runtime"]["devices"][A]["model_suggestions"] == ["ipad-air-2", "ipad-pro-9-7"]
     assert current["displays"] == []
     response = client.put(f"/api/v3/tablet-assignments/{A}", headers=headers(client),
         json={"mode": "explicit", "model_id": "ipad-air-2"})
@@ -651,7 +726,7 @@ def test_different_hardware_rebind_refuses_physical_scale(client):
     assert config(client) == before
 
 
-@pytest.mark.parametrize("kind,pattern", [("logical", "black"), ("physical", "black"), ("physical", "grid")])
+@pytest.mark.parametrize("kind,pattern", [("logical", "black"), ("logical", "grid"), ("physical", "black"), ("physical", "grid")])
 def test_generated_patterns_are_ordinary_curated_assets(client, kind, pattern):
     if kind == "physical":
         register(client)
@@ -663,6 +738,9 @@ def test_generated_patterns_are_ordinary_curated_assets(client, kind, pattern):
     generated = response.json()
     assert generated["etag"] == before["etag"]
     assert generated["metadata"]["accuracy_claimed"] is False
+    if (kind, pattern) == ("logical", "grid"):
+        assert generated["metadata"]["bounds_mm"] is None
+        assert (generated["metadata"]["columns"], generated["metadata"]["rows"]) == (16, 9)
     assert config(client) == before
     served = client.get(generated["url"])
     assert served.status_code == 200
@@ -672,6 +750,48 @@ def test_generated_patterns_are_ordinary_curated_assets(client, kind, pattern):
     selected = client.put("/api/v3/scene", headers=headers(client), json={"content": {"type": "image", "asset": generated["id"]}})
     selected.raise_for_status()
     assert selected.json()["scene"]["content"]["asset"] == generated["id"]
+    source = selected.json()["scene"]["content"]["testPattern"]
+    assert source["kind"] == pattern
+    if pattern == "grid":
+        assert source["layoutKey"] == selected.json()["grid_layout_key"]
+    client.put("/api/v3/scenes/Pattern", headers=headers(client)).raise_for_status()
+    saved = client.get("/api/v3/scenes").json()["scenes"][0]
+    assert saved["valid"] and saved["content"]["testPattern"] == source
+
+
+def test_grid_pattern_source_survives_layout_changes(client):
+    register(client)
+    logical(client)
+    generated = client.post("/api/v3/test-pattern", headers=headers(client), json={"pattern": "grid"}).json()
+    client.put("/api/v3/scene", headers=headers(client), json={
+        "content": {"type": "image", "asset": generated["id"], "fit": "contain"},
+    }).raise_for_status()
+    active = config(client)
+    changed = logical(client, width=800)
+
+    assert changed["scene"]["content"]["testPattern"] == active["scene"]["content"]["testPattern"]
+    assert changed["grid_layout_key"] != active["grid_layout_key"]
+    refreshed = client.post("/api/v3/test-pattern", headers=headers(client), json={"pattern": "grid"}).json()
+    assert refreshed["id"] != generated["id"]
+
+
+def test_grid_pattern_and_position_survive_restart(client):
+    register(client)
+    logical(client)
+    generated = client.post("/api/v3/test-pattern", headers=headers(client), json={"pattern": "grid"}).json()
+    transform = {"space": "logical", "x": 300, "y": 400, "width": 360, "angle": 90}
+    response = client.put("/api/v3/scene", headers=headers(client), json={"content": {
+        "type": "image", "asset": generated["id"], "transform": transform,
+    }})
+    response.raise_for_status()
+    before = response.json()
+
+    main._restore_wall_state()
+    restored = config(client)
+    assert restored["scene"] == before["scene"]
+    assert restored["grid_layout_key"] == before["grid_layout_key"]
+    assert restored["revision"] == before["revision"]
+    assert restored["generation"] != before["generation"]
 
 
 def test_invalid_snapshots_remain_visible_and_change_etag(client):

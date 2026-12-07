@@ -82,7 +82,7 @@ test('battery telemetry reaches the controller while the tablet displays the wal
     await expect(row.getByText(/battery ·/i)).toHaveCount(0);
     await expect(tabletPage.locator('#battery-notice')).toBeHidden();
 
-    await page.locator(`#tablet-row-${fleet[1].id}`).click();
+    await page.getByLabel('Select tablet', { exact: true }).selectOption(fleet[1].id);
     await expect(batteryFact.getByText('Unavailable', { exact: true })).toBeVisible();
     await expect.poll(async () => (await api.config()).runtime.devices[id]?.render.state).toBe('displayed');
   } finally {

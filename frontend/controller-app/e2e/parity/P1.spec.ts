@@ -114,4 +114,19 @@ test('P1 Opt-in shows the playlist controls. Editing and saving the playlist sen
   expect(summary(sent[2]!)).toEqual({ method: 'PUT', path: '/api/v3/playlist', ifMatch: currentEtag,
     body: { items: [{ asset: second.id, dwell_ms: 2500 }, { asset: first.id, dwell_ms: 3000 }], loop: false } });
   await expect(sheet.getByText('Playlist saved.')).toBeVisible();
+  const picker = sheet.getByLabel('Image to add');
+  await picker.selectOption({ label: 'EXLENT_Cohort_3_Flyer_Temp.png' });
+  expect((await api.request.delete(`/api/v3/images/${encodeURIComponent(second.id)}`)).ok()).toBe(true);
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sheet.getByText(/is no longer in the library/)).toBeVisible();
+  await expect(picker.getByRole('option', { name: 'EXLENT_Cohort_3_Flyer_Temp.png' })).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(rows).toHaveCount(3);
+  expect((await api.request.delete(`/api/v3/images/${encodeURIComponent(first.id)}`)).ok()).toBe(true);
+  await saveButton.click();
+  await expect(sheet.getByText(/Remove its new playlist entry and save again/)).toBeVisible();
+  await expect(picker.getByRole('option', { name: 'two-colour.png' })).toHaveCount(0);
+  await expect(rows).toHaveCount(3);
 });

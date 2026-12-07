@@ -93,6 +93,19 @@ def test_cover_and_contain_share_the_centre_but_not_the_extent():
     assert contain == (100, 0, 0, 100, 50, 0)
 
 
+def test_a_positioned_image_keeps_its_wall_coordinates_when_the_bounds_change():
+    placement = geometry.ImagePlacement(space="physical", x=180, y=120, width=200, angle=90)
+    for bounds in ((0, 0, 300, 250), (-20, -10, 800, 600)):
+        plan = geometry.normalized_source_to_panel(
+            active_size=(100, 60), bezels={"left": 0, "top": 0, "right": 0, "bottom": 0},
+            center_mm=(200, 175), nudge_mm=(0, 0), mount_angle=90,
+            bounds=bounds, source_size=(2000, 1000), image_placement=placement,
+        )
+        to_wall = geometry.multiply(tuple(plan["panel_to_wall"]), tuple(plan["panel_from_source"]))
+        close(geometry.apply(to_wall, (0.5, 0.5)), (180, 120))
+        close(geometry.apply(to_wall, (0, 0)), (230, 20))
+
+
 def test_negative_or_missing_bezels_are_refused():
     with pytest.raises(geometry.GeometryError):
         geometry.body_geometry(100, 60, {"left": -1, "top": 0, "right": 0, "bottom": 0})

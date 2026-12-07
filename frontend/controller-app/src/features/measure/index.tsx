@@ -92,7 +92,7 @@ function MeasureScreen({ id }: { id: DeviceId }) {
   function close(discard = false) {
     if (discard) for (const group of ['model', 'profile', 'calibration'] as const) discardForm(store, { kind: 'form', key: `${id}:${group}` });
     store.setState(state => ({ ui: { ...state.ui, measureStep: null } }));
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.tablet-detail .btn-primary')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-tablet-picker]')?.focus({ preventScroll: true }));
   }
   function invalid(error: unknown, fields: Values = {}) {
     const text = error instanceof Error ? error.message : 'Check the entered measurements.';

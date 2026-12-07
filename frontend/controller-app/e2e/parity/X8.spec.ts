@@ -55,7 +55,7 @@ test('X8 With an image or arrangement draft open, the primary action is fully in
   await page.setViewportSize(viewport);
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Show on wall', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   const overlay = page.locator('[data-edit-overlay]');
   const body = overlay.locator(`[data-edit-id="${fleet[0]!.id}"][role="button"]`).first();
   await body.focus();

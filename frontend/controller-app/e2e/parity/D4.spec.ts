@@ -74,7 +74,7 @@ test('D4 Server restart (new generation): the new snapshot is adopted, drafts ar
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${before.origin}/controller/app/`, { waitUntil: 'networkidle' });
-    await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await page.getByRole('button', { name: 'Tablets', exact: true }).click();
     await page.getByRole('button', { name: 'Draft', exact: true }).click();
     const apply = page.getByRole('button', { name: 'Apply layout', exact: true });
     await expect(apply).toBeEnabled();

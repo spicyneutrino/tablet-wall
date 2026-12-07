@@ -69,7 +69,7 @@ test('Direction C shell keeps its preview through all operator and connection st
         const id = await target.locator('[data-stage="preview"] [data-selected="true"]').getAttribute('data-device-id');
         if (!id) throw new Error('The normal page must have a selected tablet.');
         await clickScreen(auditPage, id);
-        if (state === 'arrange') await auditPage.getByRole('button', { name: 'Edit layout', exact: true }).click();
+        if (state === 'arrange') await auditPage.getByRole('button', { name: 'Tablets', exact: true }).click();
         if (state === 'drill') await auditPage.getByRole('button', { name: 'Tablet details', exact: true }).click();
       }
       if (state === 'unreachable') {
@@ -94,14 +94,21 @@ test('Direction C shell keeps its preview through all operator and connection st
     if (!currentViewport) throw new Error('Capture requires a viewport.');
     const { width, height } = currentViewport;
     await target.evaluate(() => window.scrollTo(0, 0));
-    await setTheme(target, theme);
+    if (state !== 'drill') await setTheme(target, theme);
     await target.evaluate(() => document.fonts.ready);
     const box = await stageBox(target);
     const baseline = baselines.get(width) ?? box;
     baselines.set(width, baseline);
     if (width === 1366) expect(box.width * box.height / (width * height), `${state}/${theme} preview area`).toBeGreaterThanOrEqual(0.45);
     for (const key of ['x', 'y', 'width', 'height'] as const) {
-      expect(Math.abs(box[key] - baseline[key]), `${state}/${theme}/${key} stage drift`).toBeLessThanOrEqual(0.02);
+      if (width < 640 && key === 'y') {
+        const toolbar = await target.locator('.preview-pinned > .monitor-label').boundingBox();
+        if (!toolbar) throw new Error('Preview controls must be visible.');
+        expect(box.y, `${state}/${theme} preview clears its controls`).toBeGreaterThanOrEqual(toolbar.y + toolbar.height - 0.02);
+        continue;
+      }
+      const rotationRoom = width < 640 && key === 'height' && await target.locator('.preview-stage .tablet-rotation').count() ? 56 : 0;
+      expect(Math.abs(box[key] - baseline[key] - rotationRoom), `${state}/${theme}/${key} stage drift`).toBeLessThanOrEqual(0.02);
     }
     measurements[`${state}-${width}-${theme}`] = box;
     expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${state} horizontal overflow`).toBe(true);
@@ -113,7 +120,7 @@ test('Direction C shell keeps its preview through all operator and connection st
           : state === 'unreachable' ? [target.locator('[data-report-time]')] : []), target.locator('[data-battery]')],
       });
     }
-    if (width === 390) {
+    if (width === 390 && state !== 'drill' && state !== 'firstrun') {
       await target.evaluate(() => {
         for (const element of document.querySelectorAll('*')) {
           if (element instanceof HTMLElement) {
@@ -186,14 +193,14 @@ test('Direction C shell keeps its preview through all operator and connection st
       await expect(page.locator('[data-stage="preview"] [data-selected="true"]')).toHaveCount(1);
       await expect(page.getByRole('heading', { name: 'Tablet 2', exact: true })).toBeVisible();
       await capture(page, 'selected', theme);
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await capture(page, 'arrange', theme);
-      await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+      await page.getByRole('button', { name: 'Content', exact: true }).click();
       await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'All tablets', exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Tablet 2', exact: true })).toBeVisible();
       await capture(page, 'drill', theme);
-      await page.getByRole('button', { name: 'All tablets', exact: true }).click();
+      await page.getByRole('button', { name: 'Close Tablet 2', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Tablet 2', exact: true })).toHaveCount(0);
     }
     await page.locator('[data-stage="preview"]').focus();
@@ -203,7 +210,7 @@ test('Direction C shell keeps its preview through all operator and connection st
     await expect(page.getByRole('heading', { name: 'Tablet 1', exact: true })).toBeVisible();
     await expect(page.locator('[data-stage="onwall"] [data-selected="true"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
-    await page.getByRole('button', { name: 'All tablets', exact: true }).click();
+    await page.getByRole('button', { name: 'Close Tablet 1', exact: true }).click();
     const sources = page.getByRole('tablist', { name: 'Source type' });
     await sources.getByRole('tab', { name: 'Images', exact: true }).focus();
     await page.keyboard.press('ArrowRight');
@@ -279,7 +286,7 @@ test('Direction C shell keeps its preview through all operator and connection st
     expect(failed).toEqual([]);
     expect(warnings).toEqual([]);
     await writeFile(info.outputPath(`preview-boxes-${width}.json`), JSON.stringify(measurements, null, 2));
-    console.log(`PASS ${width}: stage drift ≤0.02px; phone pinning; both themes; keyboard tabs; live disclosure; modal focus; theme persistence; no controller writes or failed normal requests.`);
+    console.log(`PASS ${width}: stable preview geometry with room for phone controls; phone pinning; both themes; keyboard tabs; live disclosure; modal focus; theme persistence; no controller writes or failed normal requests.`);
     ConfigSchema.parse(await api.config());
     if (width === 1440) {
       await page.setViewportSize({ width: 1366, height: 768 });

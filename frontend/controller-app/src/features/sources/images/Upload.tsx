@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { FileX, ImageUp, Upload as UploadIcon, X } from 'lucide-react';
 import type { ManagedAsset } from '../../../api/images';
 import { HexColorSchema } from '../../../api/scene';
-import { formatBytes, queueHeading, rowActionLabel, UPLOAD_FAILED, UPLOAD_REFUSED, UPLOADS_OFF, uploadFile } from '../../../state/commands/upload';
+import { formatBytes, queueHeading, rowActionLabel, UPLOAD_FAILED, UPLOAD_REFUSED, UPLOAD_UNCERTAIN, UPLOADS_OFF, uploadFile } from '../../../state/commands/upload';
 import type { UploadHandle, UploadStatus } from '../../../state/commands/upload';
 import { useWallStore } from '../../../state/hooks';
 import { editContent } from '../../../state/store';
@@ -99,9 +99,11 @@ export function Upload() {
     active.current = handle;
     const result = await handle.done;
     active.current = null;
-    if (result.kind === 'cancelled') return patch(item.id, { status: 'cancelled', progress: 0 });
-    if (result.kind === 'refused') return patch(item.id, { status: 'refused' });
-    if (result.kind === 'failed') return patch(item.id, { status: 'failed' });
+    if (result.kind !== 'ready') {
+      if (result.kind === 'uncertain') refresh();
+      patch(item.id, { status: result.kind });
+      return;
+    }
     setFinished(value => value + 1);
     refresh();
     if (item.batch === 1 && result.asset.kind !== 'video') selectUploaded(store, result.asset);
@@ -164,12 +166,13 @@ export function Upload() {
       <ul className="grid gap-4">
         {items.map(item => {
           const percent = Math.round(item.progress);
+          const retryable = item.status === 'failed' || item.status === 'uncertain';
           const label = item.status === 'queued' ? 'Waiting'
             : item.status === 'uploading' ? item.transferComplete ? 'Processing…' : `${percent}% · ${formatBytes(item.file.size)}`
               : item.status === 'cancelled' ? 'Cancelled' : null;
           return <li key={item.id} className="flex items-center gap-3">
             <span className="w-12 h-8 rounded-sm bg-well grid place-items-center flex-none" aria-hidden="true">
-              {item.status === 'refused' || item.status === 'failed'
+              {item.status === 'refused' || retryable
                 ? <FileX className="i-sm text-err" aria-hidden="true" /> : null}
             </span>
             <div className="flex-1 min-w-0 grid gap-1">
@@ -182,11 +185,12 @@ export function Upload() {
                 : <span className="t-caption">{formatBytes(item.file.size)}</span>}
               {item.status === 'refused' ? <span className="t-caption text-err">{UPLOAD_REFUSED}</span> : null}
               {item.status === 'failed' ? <span className="t-caption text-err">{UPLOAD_FAILED}</span> : null}
+              {item.status === 'uncertain' ? <span className="t-caption" role="status">{UPLOAD_UNCERTAIN}</span> : null}
             </div>
             {item.status === 'uploading' && !item.transferComplete
               ? <Button variant="ghost" size="icon" aria-label={rowActionLabel(item.status, item.file.name)}
                 onClick={() => cancel(item.id)}><X aria-hidden="true" /></Button> : null}
-            {item.status === 'failed' ? <Button variant="ghost" size="sm" onClick={() => retry(item.id)}>Retry</Button> : null}
+            {retryable ? <Button variant="ghost" size="sm" onClick={() => retry(item.id)}>Retry</Button> : null}
             {item.status !== 'uploading' ? <Button variant="ghost" size="icon"
               aria-label={rowActionLabel(item.status, item.file.name)}
               onClick={() => remove(item.id)}><X aria-hidden="true" /></Button> : null}

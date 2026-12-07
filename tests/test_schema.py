@@ -470,6 +470,10 @@ def test_startup_refuses_a_malformed_logical_placement_before_any_write(
      "intrinsicWidth": 10, "intrinsicHeight": 10, "fit": "stretch"},
     {"type": "image", "asset": "sha256:" + "a" * 64,
      "intrinsicWidth": 10, "intrinsicHeight": 10, "background": "red"},
+    {"type": "image", "asset": "sha256:" + "a" * 64,
+     "intrinsicWidth": 10, "intrinsicHeight": 10, "testPattern": None},
+    {"type": "image", "asset": "sha256:" + "a" * 64,
+     "intrinsicWidth": 10, "intrinsicHeight": 10, "testPattern": {"kind": "grid", "layoutKey": "wrong"}},
     {"type": "future"},
 ])
 def test_startup_refuses_malformed_scene_content_before_any_write(

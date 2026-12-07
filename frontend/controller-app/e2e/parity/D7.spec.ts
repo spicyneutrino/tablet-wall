@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '../fixtures';
+import { ConfigSchema } from '../../src/api/config';
+import { entries } from '../../src/domain/layout';
 
 const image = fileURLToPath(new URL('../fixtures/images/EXLENT_Cohort_3_Flyer_Temp.png', import.meta.url));
 
@@ -37,9 +39,28 @@ test('D7 First run: empty wall, then join card with QR and link, then arrange st
   await expect(arrange).toBeVisible({ timeout: 10_000 });
   const tabs = page.getByRole('tablist', { name: 'Source type' });
   await arrange.getByRole('button', { name: 'Arrange tablets' }).click();
-  await expect(tabs.getByRole('tab', { name: 'Layouts', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const details = page.getByRole('dialog', { name: 'Tablet 1', exact: true });
+  await expect(details).toBeVisible();
+  const picker = page.getByLabel('Select tablet');
+  await picker.focus();
+  await picker.selectOption({ label: 'Tablet 2' });
+  await expect(page.getByRole('dialog', { name: 'Tablet 2', exact: true })).toBeVisible();
+  await expect(picker).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(arrange.getByRole('button', { name: 'Arrange tablets' })).toBeFocused();
 
-  await api.placeLogical({ columns: 3, rows: 1, deviceIds: fleet.map(tablet => tablet.id) });
+  for (const [index, tablet] of fleet.entries()) {
+    await page.locator(`#tablet-row-${tablet.id}`).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Place tablet', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('[data-stage="preview"] [data-screen]')).toHaveCount(index + 1);
+  }
+  const placed = async () => Object.keys(entries(ConfigSchema.parse(await api.config()).layout)).sort();
+  expect(await placed()).toEqual([]);
+  await page.getByRole('button', { name: 'Apply layout', exact: true }).click();
+  await expect.poll(placed).toEqual(fleet.map(tablet => tablet.id).sort());
+
   await expect(arrange).toHaveCount(0, { timeout: 10_000 });
   const show = page.getByRole('region', { name: 'Next step: show an image' });
   await expect(show).toBeVisible({ timeout: 10_000 });

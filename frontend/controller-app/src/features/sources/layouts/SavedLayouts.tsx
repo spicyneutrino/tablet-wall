@@ -252,7 +252,7 @@ export default function SavedLayouts() {
     </div>
     {message ? <p className={clsx('t-caption', message.tone === 'ok' && 'text-ok', message.tone === 'err' && 'text-err')} role="status">
       {message.text}{status === 'error'
-        ? <> <Button size="sm" variant="ghost" onClick={() => void refresh()}>Refresh</Button></> : null}
+        ? <Button size="sm" variant="ghost" onClick={() => void refresh()}>Refresh layouts</Button> : null}
     </p> : null}
 
     <ModalDialog open={saveOpen} onOpenChange={open => setSaveOpen(open)} title="Save arrangement">

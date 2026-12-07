@@ -14,7 +14,7 @@ test('S1 Board status matches `tabletState` for displayed, stale (evidence older
   await api.placeLogical({ columns: 1, rows: 1, deviceIds: [id] });
   await expect.poll(async () => (await api.config()).runtime.devices[id]?.render.state).toBe('displayed');
   const base = ConfigSchema.parse(await api.config());
-  const scenarios = ['displayed', 'stale', 'offline', 'excluded', 'identifying', 'unplaced', 'failed', 'missing'] as const;
+  const scenarios = ['displayed', 'stale', 'offline', 'excluded', 'identifying', 'unplaced', 'unplaced-offline', 'failed', 'missing'] as const;
   let current = base;
   await page.routeWebSocket('**/ws/controller?protocol=3', () => {});
   await page.route('**/api/v3/config', route => route.fulfill({ json: current }));
@@ -23,12 +23,12 @@ test('S1 Board status matches `tabletState` for displayed, stale (evidence older
     const device = current.runtime.devices[id];
     if (!device?.render || current.layout.kind !== 'logical') throw new Error('Expected a placed tablet with live paint evidence.');
     if (scenario === 'stale') device.render.age_ms = 16_000;
-    if (scenario === 'offline') device.online = false;
+    if (scenario === 'offline' || scenario === 'unplaced-offline') device.online = false;
     if (scenario === 'excluded') current.layout.placements[id] = {
       ...current.layout.placements[id]!, participating: false,
     };
     if (scenario === 'identifying') device.identify = { command_id: 'parity', state: 'active', duration_ms: 5000, remaining_ms: 5000, active: true };
-    if (scenario === 'unplaced') current.layout.placements = {};
+    if (scenario === 'unplaced' || scenario === 'unplaced-offline') current.layout.placements = {};
     if (scenario === 'failed') device.render.state = 'failed';
     if (scenario === 'missing') { delete current.runtime.devices[id]; delete current.device_labels[id]; }
     current = ConfigSchema.parse(current);
@@ -41,7 +41,14 @@ test('S1 Board status matches `tabletState` for displayed, stale (evidence older
     await expect(row.locator('.state')).toHaveText(scenario === 'displayed' ? 'Showing' : scenario === 'failed' ? 'Wrong content'
       : scenario === 'unplaced' ? 'Not placed' : scenario === 'offline' ? 'Offline' : scenario === 'stale' ? 'Stale' : expected.text.split(' · ')[0]!);
     const summary = page.locator(`header .status-${info.project.name === 'phone' ? 'compact' : 'full'}`);
-    await expect(summary).toHaveText(`${counts.showing} of ${counts.total}${info.project.name === 'phone' ? '' : ' showing'}`);
+    const phone = info.project.name === 'phone';
+    await expect(summary).toHaveText(counts.total ? `${counts.showing} of ${counts.total}${phone ? '' : ' showing'}`
+      : scenario === 'unplaced-offline' ? 'Tablet offline' : phone ? 'No tablets on wall' : 'No tablets on the wall');
+    if (scenario === 'unplaced-offline') {
+      await expect(summary).toHaveAccessibleDescription('Tablet 1 is offline and has no placement.');
+      await summary.click();
+      await expect(row).toBeFocused();
+    }
     if (scenario === 'missing') {
       await expect(row.locator('.row-name')).toHaveText(`Tablet ${tablet.id.slice(-6)}`);
       await expect(page.locator(`[data-tablet-label="${tablet.id}"]`).first()).toHaveText(`Tablet ${tablet.id.slice(-6)}`);

@@ -62,7 +62,15 @@ export function saveLabel(store: WallStoreApi, session: Session, id: DeviceId) {
 
 export function assignmentBody(choice: string): TabletAssignmentCommand | null {
   if (!choice) return null;
+  if (choice === 'auto') return { mode: 'auto' };
   return choice === 'manual' ? { mode: 'manual', model_id: null } : { mode: 'explicit', model_id: choice };
+}
+
+export async function setDeviceModel(session: Session, id: DeviceId, body: TabletAssignmentCommand) {
+  const outcome = await session.request('PUT', paths.tabletAssignment(id), body,
+    { useCurrentEtag: true, parse: TabletAssignmentResponseSchema });
+  if (outcome.kind === 'ok') await session.refresh().catch(() => undefined);
+  return outcome;
 }
 
 export async function saveModelChoice(store: WallStoreApi, session: Session, id: DeviceId, choice: string) {

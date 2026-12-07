@@ -133,6 +133,18 @@ def prepare_physical(client: TestClient) -> None:
     playlist(client)
 
 
+def test_playback_prepares_an_image_removed_from_the_library():
+    with TestClient(main.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as client:
+        prepare_physical(client)
+        saved = client.get("/api/v3/playlist").json()["playlist"]
+        asset_id = saved["items"][0]["asset"]
+        assert client.delete(f"/api/v3/images/{asset_id}").status_code == 200
+        with client.websocket_connect(socket_url(A)):
+            started = client.post("/api/v3/playback/start", json={"policy": "strict"})
+            assert started.status_code == 200, started.text
+            assert started.json()["pending"]["asset"] == asset_id
+
+
 def test_strict_start_includes_an_offline_required_slot_and_blocks():
     with TestClient(main.app) as client:
         prepare_physical(client)

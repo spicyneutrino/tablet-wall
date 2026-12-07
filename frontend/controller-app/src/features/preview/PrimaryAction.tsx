@@ -16,6 +16,7 @@ export type PreviewAction = { label: string; busyLabel: string; onClick: () => v
 export default function PrimaryAction() {
   const { store } = useShell();
   const measuring = useWallStore(store, state => !!state.ui.measureStep);
+  const editing = useWallStore(store, state => state.ui.editLayout);
   const gridPreview = useWallStore(store, state => !!state.grid?.preview);
   const gridBuilderOpen = useWallStore(store, state => state.ui.gridBuilderOpen);
   const playback = usePlaybackAction();
@@ -23,7 +24,7 @@ export default function PrimaryAction() {
   const content = useContentAction();
   const { loading, unreachable, firstRun, server } = useShellView();
   if (gridBuilderOpen) return <div className="primary-action" />;
-  if (gridPreview) return <GridApplyAction />;
+  if (gridPreview && editing) return <GridApplyAction />;
   const action = playback ?? arrangement ?? content;
   const reason = loading ? 'Loading…' : unreachable ? 'The server can’t be reached.' : server.uncertain ? 'Refresh first.'
     : !server.supported ? 'Update the console before editing.' : firstRun ? 'Add a tablet first.'
@@ -36,6 +37,6 @@ export default function PrimaryAction() {
       : server.busy ? <Button variant={variant} size="lg" busy busyLabel={action?.busyLabel ?? 'Working…'}>{action?.label ?? 'Show on wall'}</Button>
         : <Button variant={variant} size="lg" busyLabel={action?.busyLabel} onClick={action?.onClick}>{action?.label === 'Show on wall' ? <Send aria-hidden="true" /> : null}{action?.label ?? 'Show on wall'}</Button>}
     {action?.secondary}
-    <PreviousContentAction />
+    {!editing ? <PreviousContentAction /> : null}
   </div>;
 }

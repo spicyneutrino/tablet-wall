@@ -8,7 +8,7 @@ import type { WallStore, WallStoreApi } from './store';
 const DEFAULT_BACKGROUND = '#0b1120';
 
 export type PreviousContent = {
-  selection: SceneInput;
+  selection: Scene;
   published: SceneInput;
   generation: string;
   stale?: boolean;
@@ -16,29 +16,31 @@ export type PreviousContent = {
 
 function input(content: Scene): SceneInput {
   if (content.type !== 'image') return { type: content.type };
-  return { type: 'image', asset: content.asset, fit: content.fit, background: content.background };
+  return { type: 'image', asset: content.asset, fit: content.fit, background: content.background, transform: content.transform };
 }
 
 function sameInput(left: SceneInput, right: SceneInput): boolean {
   if (left.type !== right.type) return false;
   if (left.type !== 'image' || right.type !== 'image') return true;
   return left.asset === right.asset && left.fit === right.fit
+    && JSON.stringify(left.transform) === JSON.stringify(right.transform)
     && (left.background ?? DEFAULT_BACKGROUND) === (right.background ?? DEFAULT_BACKGROUND);
 }
 
 export function capturePreviousContent(store: WallStoreApi, before: WallStore, outcome: CommandOutcome<unknown>): void {
-  if (outcome.kind !== 'ok' || outcome.commandEtag) return;
+  if (outcome.kind !== 'ok') return;
   const receipt = ConfigSchema.safeParse(outcome.value);
   if (!receipt.success) return;
   const state = store.getState();
   const earlier = before.server.config, applied = state.server.config;
   if (!earlier || !applied || !state.server.etag || state.server.uncertain || state.server.etagState !== 'current') return;
-  if (receipt.data.etag !== state.server.etag) return;
+  if ((outcome.commandEtag ?? receipt.data.etag) !== state.server.etag) return;
   if (!sameInput(input(receipt.data.scene.content), input(applied.scene.content))) return;
-  const selection = input(earlier.scene.content);
+  const earlierContent = earlier.scene.content;
+  const selection = input(earlierContent);
   const published = input(applied.scene.content);
   if (sameInput(selection, published)) return;
-  store.setState({ previousContent: { selection, published, generation: applied.generation } });
+  store.setState({ previousContent: { selection: structuredClone(earlierContent), published, generation: applied.generation } });
 }
 
 export function reconcilePreviousContent(state: WallStore): Partial<WallStore> {
@@ -70,10 +72,13 @@ export function previousContentBlock(state: WallStore): string | null {
   return null;
 }
 
-export function stagePreviousContent(store: WallStoreApi): boolean {
+export function stagePreviousContent(store: WallStoreApi,
+  image?: { id: string; url: string; width: number; height: number }): boolean {
   const state = store.getState();
   if (previousContentBlock(state)) return false;
-  const selection = state.previousContent!.selection;
+  const saved = state.previousContent!.selection;
+  const selection = saved.type === 'image' && image?.id === saved.asset
+    ? { ...saved, url: image.url, intrinsicWidth: image.width, intrinsicHeight: image.height, available: true } : saved;
   const etag = state.server.etag!;
   store.setState(current => ({ ui: { ...current.ui, testPattern: null },
     content: contentReducer({ ...current.content, selection: null, baseEtag: null, conflict: false },

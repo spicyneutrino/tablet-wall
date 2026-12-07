@@ -23,7 +23,9 @@ test('T6 Wake-lock reports show per tablet (held or denied) and as a fleet power
     await expect(page.locator(`#tablet-row-${ids[0]}`)).toBeVisible();
   };
   const showTablet = async (index: number, expected: string) => {
-    await page.locator(`#tablet-row-${ids[index]}`).click();
+    const picker = page.getByLabel('Select tablet');
+    if (await picker.isVisible()) await picker.selectOption({ value: ids[index]! });
+    else await page.locator(`#tablet-row-${ids[index]}`).click();
     await expect(page.locator('#tablet-title')).toBeVisible();
     await expect(page.locator('.tablet-facts')).toContainText(expected);
   };

@@ -19,6 +19,7 @@ import type { CommandOutcome } from '../../../session/outcome';
 import type { Image } from '../../../api/images';
 import type { Scene } from '../../../api/scene';
 import { useShell } from '../../preview/ShellContext';
+import { useAppliedContentName } from '../../onwall';
 import { useImages } from '../images/ImagesContext';
 import './saved.css';
 
@@ -27,6 +28,7 @@ type Confirmation = { kind: 'replace'; name: string } | { kind: 'delete'; entry:
 
 function fitLabel(content: Scene): string {
   if (content.type !== 'image') return content.type === 'calibration' ? 'Pattern' : 'Colour';
+  if (content.testPattern) return 'Pattern';
   return content.fit === 'contain' ? 'Fit' : 'Fill';
 }
 
@@ -52,6 +54,7 @@ export default function Saved() {
   const { store, session } = useShell();
   const { images } = useImages();
   const config = useWallStore(store, state => state.server.config);
+  const source = useAppliedContentName(config?.scene.content ?? null);
   const etagState = useWallStore(store, state => state.server.etagState);
   const busy = useWallStore(store, state => state.server.busy);
   const uncertain = useWallStore(store, state => state.server.uncertain);
@@ -236,7 +239,7 @@ export default function Saved() {
             <div className="source-preview">
               <button type="button" className="src" onClick={openSave} aria-haspopup="dialog">
                 <span className="thumb add"><Save aria-hidden="true" /></span>
-                <span className="src-name">Save current…</span>
+                <span className="src-name">Save from wall…</span>
               </button>
             </div>
             {status === 'ready' && !entries?.length
@@ -251,6 +254,7 @@ export default function Saved() {
 
     <ModalDialog open={saveOpen} onOpenChange={open => setSaveOpen(open)} title="Save content">
       <form className="grid gap-4" onSubmit={submitSave}>
+        <p className="t-body">This will save {source} from the wall.</p>
         <Field id={`${baseId}-name`} label="Name" hint={SNAPSHOT_NAME_RULE} error={saveError}>
           {props => <Input {...props} value={saveName} autoComplete="off"
             onChange={event => { setSaveName(event.target.value); setSaveError(undefined); }} />}
@@ -266,7 +270,7 @@ export default function Saved() {
       onOpenChange={open => { if (!open) { setConfirm(null); setConfirmError(undefined); } }}>
       {confirm ? <>
         <p className="t-body">
-          {confirm.kind === 'replace' ? `“${confirm.name}” already exists. Replace it with the content on the wall? The arrangement is not included.`
+          {confirm.kind === 'replace' ? `Replace “${confirm.name}” with ${source} from the wall?`
             : `Delete “${confirm.entry.name}”? The wall stays unchanged.`}
         </p>
         {confirmError ? <p className="t-body text-err" role="alert">{confirmError}</p> : null}

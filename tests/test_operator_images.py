@@ -87,6 +87,109 @@ def test_empty_library_is_useful_with_uploads_disabled(operator):
     assert response.headers["cache-control"] == "no-store"
 
 
+def test_removing_image_hides_it_without_changing_wall_or_asset(
+    operator, asset_dir, monkeypatch,
+):
+    entry = curated(asset_dir)
+    managed = upload(operator, monkeypatch)
+    before = select(operator, entry["id"]).json()
+    for image in (entry, managed):
+        path = f"/api/v3/images/{image['id']}"
+        assert operator.delete(path, headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
+        for _ in range(2):
+            response = operator.delete(path)
+            assert response.status_code == 200
+            assert response.json() == {"removed": image["id"]}
+        assert operator.get(image["url"]).status_code == 200
+    inventory = operator.get("/api/v3/images").json()
+    assert set(inventory["removed"]) == {entry["id"], managed["id"]}
+    assert {image["id"] for image in inventory["images"]} == set(inventory["removed"])
+    after = operator.get("/api/v3/config").json()
+    assert after["scene"] == before["scene"]
+    assert after["etag"] == before["etag"]
+    assert operator.delete("/api/v3/images/unknown").status_code == 404
+
+
+def test_reupload_restores_only_the_matching_image_and_reuses_its_upload(operator, asset_dir, monkeypatch):
+    other = curated(asset_dir)
+    image = upload(operator, monkeypatch)
+    for asset in (image, other):
+        assert operator.delete(f"/api/v3/images/{asset['id']}").status_code == 200
+
+    with monkeypatch.context() as settings:
+        settings.setenv("TABLET_WALL_UPLOAD_MODE", "loopback")
+        settings.setenv("TABLET_WALL_OPERATOR_ORIGIN", ORIGIN)
+        headers = {"Content-Type": "image/jpeg", "Origin": ORIGIN}
+        assert operator.post("/uploads?name=managed.jpg", content=b"broken", headers=headers).status_code == 422
+        assert set(operator.get("/media").json()["removed"]) == {image["id"], other["id"]}
+
+    assert upload(operator, monkeypatch) == image
+    assert upload(operator, monkeypatch) == image
+    inventory = operator.get("/api/v3/images").json()
+    assert inventory["removed"] == [other["id"]]
+    assert [entry["id"] for entry in inventory["images"] if entry["id"] not in inventory["removed"]] == [image["id"]]
+    assert [entry["asset_id"] for entry in media.list_assets()] == [image["asset_id"]]
+
+
+def test_failed_publication_keeps_the_library_removal_and_active_image(operator, monkeypatch):
+    image = upload(operator, monkeypatch)
+    asset_id = image["id"]
+    before = select(operator, asset_id).json()
+    assert operator.delete(f"/api/v3/images/{asset_id}").status_code == 200
+    with persist._connection() as connection:
+        connection.execute(
+            "CREATE TRIGGER reject_asset BEFORE INSERT ON media_assets "
+            "BEGIN SELECT RAISE(ABORT, 'test publication failure'); END"
+        )
+    monkeypatch.setenv("TABLET_WALL_UPLOAD_MODE", "loopback")
+    monkeypatch.setenv("TABLET_WALL_OPERATOR_ORIGIN", ORIGIN)
+    response = operator.post("/uploads", params={"name": "another-name.jpg"},
+        content=image_bytes((96, 48), "blue", "JPEG"),
+        headers={"Content-Type": "image/jpeg", "Origin": ORIGIN})
+    assert response.status_code == 500
+    assert operator.get("/api/v3/images").json()["removed"] == [asset_id]
+    assert operator.get("/api/v3/config").json()["scene"] == before["scene"]
+    assert operator.get(image["url"]).status_code == 200
+    assert media.list_assets() == [image]
+
+
+def test_hidden_image_remains_in_saved_playlist_and_scene_but_cannot_be_added_again(operator, monkeypatch):
+    image = upload(operator, monkeypatch)
+    asset_id = image["id"]
+    selected = select(operator, asset_id).json()
+    assert operator.put("/api/v3/scenes/Keep", headers={"If-Match": selected["etag"]}).status_code == 200
+    path = "/api/v3/playlist"
+    item = {"asset": asset_id, "dwell_ms": 5000}
+
+    def save(items, etag):
+        return operator.put(path, json={"items": items, "loop": True}, headers={"If-Match": etag})
+
+    original = save([item], operator.get(path).json()["etag"]).json()
+    assert operator.delete(f"/api/v3/images/{asset_id}").status_code == 200
+    assert operator.get(path).json() == original
+    assert operator.get(image["url"]).status_code == 200
+    with monkeypatch.context() as settings:
+        settings.setenv("TABLET_WALL_UPLOAD_MODE", "loopback")
+        settings.setenv("TABLET_WALL_OPERATOR_ORIGIN", ORIGIN)
+        library = operator.get("/media").json()
+    assert library["removed"] == [asset_id]
+    assert library["assets"] == [image]
+    current_etag = operator.get("/api/v3/config").json()["etag"]
+    changed = operator.put("/api/v3/scene", json={"content": {"type": "color"}}, headers={"If-Match": current_etag})
+    assert changed.status_code == 200, changed.text
+    recalled = operator.post("/api/v3/scenes/Keep/recall", headers={"If-Match": changed.json()["etag"]})
+    assert recalled.status_code == 200, recalled.text
+    assert recalled.json()["scene"]["content"]["asset"] == asset_id
+
+    assert save([item, item], original["etag"]).status_code == 422
+    assert operator.get(path).json() == original
+    edited = save([{**item, "dwell_ms": 6000}], original["etag"])
+    assert edited.status_code == 200
+    assert edited.json()["playlist"]["items"] == [{**item, "dwell_ms": 6000}]
+    assert upload(operator, monkeypatch) == image
+    assert save([item, item], edited.json()["etag"]).status_code == 200
+
+
 def test_selecting_a_static_image_stops_an_experimental_presentation(operator, asset_dir):
     entry = curated(asset_dir)
     main._playback_session = playback.start(

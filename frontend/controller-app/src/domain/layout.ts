@@ -2,6 +2,8 @@
 // stageEditable and stageView are not ported (they need frontend/controller/operator-composition.js).
 // readFence belongs to the session port.
 
+import type { ImagePlacement } from '../api/scene';
+
 export type Rect = { x: number; y: number; width: number; height: number };
 export type Bezel = { top: number; right: number; bottom: number; left: number };
 export type Sizing = { mode: "fixed" | "tablets"; padding: number };
@@ -77,9 +79,9 @@ export type Config = {
 
 export type RegistrationCounts = { registered: number; online: number; retained: number };
 
-export type FitTransform = { x: number; y: number; width: number; height: number; scale: number; cropX: number; cropY: number };
+export type FitTransform = { x: number; y: number; width: number; height: number; scale: number; cropX: number; cropY: number; angle?: number };
 
-export type FitContent = { intrinsicWidth?: unknown; intrinsicHeight?: unknown; fit?: string };
+export type FitContent = { intrinsicWidth?: unknown; intrinsicHeight?: unknown; fit?: string; transform?: ImagePlacement };
 
 export type ArrangeOptions = {
   columns: number;
@@ -152,15 +154,44 @@ export function bounds(layout: Layout): Rect {
   return layout.kind === "physical" ? layout.bounds! : { x: 0, y: 0, width: layout.width!, height: layout.height! };
 }
 
+export type GuideGrid = 'off' | 'squares' | 'wide';
+export function guideSpacing(wall: Rect, grid: GuideGrid) {
+  const square = Math.min(wall.width, wall.height) / 16;
+  return grid === 'wide' ? { x: wall.width / 16, y: wall.height / 9 } : { x: square, y: square };
+}
+
 export function fitTransform(layout: Layout, content: FitContent): FitTransform | null {
   const b = bounds(layout);
   const width = content.intrinsicWidth as number, height = content.intrinsicHeight as number;
   if (![b.width, b.height, width, height].every(n => typeof n === "number" && Number.isFinite(n) && n > 0)) return null;
-  const scale = (content.fit === "contain" ? Math.min : Math.max)(b.width / width, b.height / height);
-  return { x: b.x + (b.width - width * scale) / 2, y: b.y + (b.height - height * scale) / 2,
+  const placement = content.transform?.space === layout.kind ? content.transform : undefined;
+  const scale = placement ? placement.width / width : (content.fit === "contain" ? Math.min : Math.max)(b.width / width, b.height / height);
+  const centerX = placement?.x ?? b.x + b.width / 2;
+  const centerY = placement?.y ?? b.y + b.height / 2;
+  return { x: centerX - width * scale / 2, y: centerY - height * scale / 2,
     width: width * scale, height: height * scale, scale,
+    ...(placement ? { angle: placement.angle } : {}),
     cropX: Math.max(0, 1 - b.width / (width * scale)),
     cropY: Math.max(0, 1 - b.height / (height * scale)) };
+}
+
+export function imageOutsideWall(layout: Layout, content: FitContent): boolean {
+  if (content.transform?.space !== layout.kind) return false;
+  const image = fitTransform(layout, content);
+  if (!image) return false;
+  const wall = bounds(layout);
+  const dx = image.x + image.width / 2 - wall.x - wall.width / 2;
+  const dy = image.y + image.height / 2 - wall.y - wall.height / 2;
+  const radians = (image.angle ?? 0) * Math.PI / 180;
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  // Separation along any edge normal means the rectangles share no visible area.
+  const axes: [number, number][] = [[1, 0], [0, 1], [cos, sin], [-sin, cos]];
+  return axes.some(([x, y]) => {
+    const wallRadius = (wall.width * Math.abs(x) + wall.height * Math.abs(y)) / 2;
+    const imageRadius = (image.width * Math.abs(x * cos + y * sin)
+      + image.height * Math.abs(y * cos - x * sin)) / 2;
+    return Math.abs(dx * x + dy * y) >= wallRadius + imageRadius;
+  });
 }
 
 export function fitLogical(layout: Layout): void {

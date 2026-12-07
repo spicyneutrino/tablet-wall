@@ -13,7 +13,7 @@ test('A3 Drag, nudge, rotate, resize and snap in Edit layout. Each gesture is on
   await api.placeLogical({ columns: 3, rows: 2, deviceIds: ids, cellWidth: 200, cellHeight: 150 });
   await page.goto(`${server.origin}/controller/app/`, { waitUntil: 'networkidle' });
   const sent = writes(page);
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   const overlay = page.locator('[data-edit-overlay]');
   const body = overlay.locator(`[data-edit-id="${selected}"][role="button"]`).first();
   await body.click();
@@ -79,5 +79,5 @@ test('A3 Drag, nudge, rotate, resize and snap in Edit layout. Each gesture is on
   if (config.layout.kind === 'logical') expect(config.layout.placements[DeviceIdSchema.parse(selected)]?.x).toBe(200);
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(overlay).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toBeFocused();
 });

@@ -29,7 +29,7 @@ it('ports all 16 stageView assertions at operator_state lines 120–141, plus ex
   const selectedContent = selectPreviewContent(state());
   expect(selectedContent?.type === 'image' && selectedContent.asset).toBe(preview.type === 'image' && preview.asset);
   expect(selectStageMode(state())).toBe('image-preview');
-  expect(selectStageEditable(state())).toBe(false);
+  expect(selectStageEditable(state())).toBe(true);
   expect(selectOnWallContent(state())).toEqual(image);
   expect(selectOnWallLayout(state())).toBe(state().server.config!.layout);
   expect(selectOnWallMode()).toBe('live');
@@ -42,6 +42,10 @@ it('ports all 16 stageView assertions at operator_state lines 120–141, plus ex
   expect(selectPreviewLayout(state())?.width).toBe(200);
   expect(selectStageMode(state())).toBe('arrangement-preview');
   expect(selectStageEditable(state())).toBe(false);
+  store.setState({ ui: { ...state().ui, editLayout: false } });
+  expect(selectPreviewLayout(state())).toBe(state().server.config?.layout);
+  expect(selectStageMode(state())).toBe('live');
+  store.setState({ ui: { ...state().ui, editLayout: true } });
   store.setState({ grid: null }); editArrangement(store, { type: 'edit', layout: { ...config.layout, width: 300 } });
   expect(selectPreviewLayout(state())?.width).toBe(300);
   expect(selectStageMode(state())).toBe('arrangement-preview');

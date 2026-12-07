@@ -4,6 +4,7 @@ import { Maximize, Package, Grid2X2, Scan, Settings2 } from 'lucide-react';
 import { LayoutSchema } from '../../api/layouts';
 import type { Layout, LogicalLayout, Placement } from '../../api/layouts';
 import { arrangeLogical } from '../../domain/layout';
+import type { GuideGrid } from '../../domain/layout';
 import { freshViewport, matchScreenShape, packSlots, validateLogicalField } from '../../domain/physicalSizing';
 import { editArrangement, useTheirs as discardDraft } from '../../state/store';
 import { useWallStore } from '../../state/hooks';
@@ -31,32 +32,35 @@ function useEditor(rootRef: RefObject<HTMLDivElement | null>) {
   const { profileFor, tablets } = useShellView();
   const [snap, setSnap] = useState(true);
   const [step, setStep] = useState(1);
+  const [guides, setGuides] = useState<GuideGrid>('squares');
   const [error, setError] = useState('');
-  const gesture = useStageGesture({ store, rootRef, profileFor, snap, step,
+  const gesture = useStageGesture({ store, rootRef, profileFor, snap, step, guides,
     labelFor: id => tablets.find(tablet => tablet.id === id)?.name ?? 'Tablet' });
   const enabled = useWallStore(store, state => canEditStage(state) && !state.server.rosterUnreachable && !state.server.uncertain);
   function commit(layout: Layout) {
-    if (!enabled) return;
+    const state = store.getState();
+    if (!canEditStage(state) || state.server.rosterUnreachable || state.server.uncertain) return false;
     const fitted = fitStageLayout(layout, profileFor);
     const parsed = LayoutSchema.safeParse(fitted.layout);
-    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Review the wall dimensions.'); return; }
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Review the wall dimensions.'); return false; }
     setError(fitted.warning);
     if (!fitted.warning) editArrangement(store, { type: 'edit', layout: parsed.data });
+    return !fitted.warning;
   }
   function discard() {
     discardDraft(store, { kind: 'arrangement' });
     store.setState(state => ({ ui: { ...state.ui, editLayout: false } }));
     setError('');
-    document.querySelector<HTMLButtonElement>('[aria-label="Edit layout"]')?.focus();
+    document.getElementById('tablets-layer')?.focus();
   }
-  return { snap, setSnap, step, setStep, gesture, enabled, error, setError, commit, discard };
+  return { snap, setSnap, step, setStep, guides, setGuides, gesture, enabled, error, setError, commit, discard };
 }
 const EditorContext = createContext<ReturnType<typeof useEditor> | null>(null);
 export function ArrangementEditor({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const editor = useEditor(rootRef);
   return <EditorContext value={editor}><div ref={rootRef} className="contents" onKeyDown={event => {
-    if (editor.enabled && event.target instanceof Element && event.target.closest('[data-edit-overlay], [data-placement-controls]')) editor.gesture.onKeyDown(event);
+    if (editor.enabled && event.target instanceof Element && event.target.closest('[data-edit-overlay], [data-placement-controls], [data-layout-actions]')) editor.gesture.onKeyDown(event);
   }}>{children}</div></EditorContext>;
 }
 export function useArrangementEditor() {

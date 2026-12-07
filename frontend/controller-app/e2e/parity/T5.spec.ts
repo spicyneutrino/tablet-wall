@@ -207,7 +207,7 @@ test('T5 Replacement: same and different hardware, saved-layout choices, label a
   expect(moved.calibrations.some(record => record.device_id === id2)).toBe(true);
   await online(id2!, true);
 
-  // E: an offline tablet is removed from the wall, then the Next step card leads to the replacement.
+  // E: an offline tablet is removed from the wall. Its identity can still be transferred.
   sent.length = 0;
   await join(id1!);
   await online(id1!, true);
@@ -220,10 +220,15 @@ test('T5 Replacement: same and different hardware, saved-layout choices, label a
   await expect.poll(placed).toEqual([id0]);
   expect(sent).toHaveLength(1);
   expect(sent[0]!.method()).toBe('DELETE');
-  const next = page.getByRole('alert').filter({ has: page.getByRole('heading', { name: /^Next step: replace / }) });
-  await expect(next).toBeVisible();
-  await next.getByRole('button', { name: 'Review replacement', exact: true }).click();
-  const use = page.locator('details.tablet-lifecycle').getByRole('button', { name: 'Use this tablet as a replacement', exact: true });
+  await expect(page.getByRole('heading', { name: 'Next step: arrange the tablets' })).toBeVisible();
+  await expect(page.locator('header').getByRole('button', { name: 'Tablet offline', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review identity transfer', exact: true })).toBeVisible();
+  await page.locator(`#tablet-row-${id1}`).click();
+  const replacementDetails = page.locator('details.tablet-lifecycle');
+  if (!await replacementDetails.evaluate(element => (element as HTMLDetailsElement).open)) {
+    await replacementDetails.locator('summary').click();
+  }
+  const use = replacementDetails.getByRole('button', { name: 'Use this tablet as a replacement', exact: true });
   await expect(use).toBeVisible();
   await use.click();
   await expect(dialog.getByLabel('Replace', { exact: true })).toHaveValue(id2!);

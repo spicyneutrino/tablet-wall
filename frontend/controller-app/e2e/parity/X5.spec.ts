@@ -94,15 +94,15 @@ test('X5 Screenshots match the approved baselines', async ({ browser, browserNam
   await capture(page, 'main');
   await clickScreen(page, fleet[1]!.id);
   await expect(page.getByRole('heading', { name: 'Tablet 2', exact: true })).toBeVisible();
-  await expect(page.locator('[data-fleet-power]')).toHaveText('All online tablets report wake lock denied.');
   await capture(page, 'selected');
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Edit layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tablets', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await capture(page, 'arrange');
-  await page.getByRole('button', { name: 'Edit layout', exact: true }).click();
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
   await page.getByRole('button', { name: 'Tablet details', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'All tablets', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'All tablets', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Tablet 2', exact: true })).toBeVisible();
+  await expect(page.locator('[data-fleet-power]')).toHaveText('All online tablets report wake lock denied.');
+  await page.getByRole('button', { name: 'Close Tablet 2', exact: true }).click();
 
   await fleet[3]!.context.close();
   await expect(page.locator('#tablet-health .state-warn')).toHaveCount(1);
@@ -137,9 +137,9 @@ test('X5 Screenshots match the approved baselines', async ({ browser, browserNam
   try {
     await mine.goto(url, { waitUntil: 'networkidle' });
     await other.goto(url, { waitUntil: 'networkidle' });
-    await mine.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await mine.getByRole('button', { name: 'Tablets', exact: true }).click();
     await mine.getByRole('button', { name: 'Wide', exact: true }).click();
-    await other.getByRole('tab', { name: 'Layouts', exact: true }).click();
+    await other.getByRole('button', { name: 'Tablets', exact: true }).click();
     await other.getByRole('button', { name: 'Offset', exact: true }).click();
     await other.getByRole('button', { name: 'Apply layout', exact: true }).click();
     await expect(mine.locator('#conflict')).toBeVisible();

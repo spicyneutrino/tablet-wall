@@ -13,9 +13,10 @@ test('D2 `device_offline`, `device_online` and `device_removed` update the board
   await api.placeLogical({ columns: 1, rows: 1, deviceIds: [first.id], cellWidth: 900 });
   await page.goto(`${server.origin}/controller/app/`);
   const mutations = writes(page);
-  await page.getByRole('tab', { name: 'Layouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Tablets', exact: true }).click();
   await page.getByRole('button', { name: 'Board draft', exact: true }).click();
-  const draft = await page.locator('[data-stage="preview"] svg').getAttribute('viewBox');
+  const preview = page.locator('[data-stage="preview"]').getByRole('group', { name: 'Wall preview', exact: true });
+  const draft = await preview.getAttribute('viewBox');
   await page.getByRole('button', { name: 'Save current…', exact: true }).click();
   const field = page.getByRole('textbox', { name: 'Name', exact: true });
   await field.fill('Kept while tablets reconnect');
@@ -48,6 +49,6 @@ test('D2 `device_offline`, `device_online` and `device_removed` update the board
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Board draft', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-stage="preview"]')).toHaveClass(/is-draft/);
-  expect(await page.locator('[data-stage="preview"] svg').getAttribute('viewBox')).toBe(draft);
+  expect(await preview.getAttribute('viewBox')).toBe(draft);
   expect(mutations).toEqual([]);
 });

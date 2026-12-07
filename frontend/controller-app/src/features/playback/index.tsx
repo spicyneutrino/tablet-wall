@@ -51,12 +51,19 @@ export default function Playback() {
     setAttempt(value => value + 1);
   }
 
+  async function refreshMedia() {
+    const outcome = await loadMedia(session);
+    if (outcome.kind !== 'ok') return null;
+    setMedia({ kind: 'ready', value: outcome.value });
+    return outcome.value;
+  }
+
   const failed = media.kind === 'error' ? media.message : playlist.kind === 'error' ? playlist.message : '';
   return <div className="playback">
     <Transport assets={media.kind === 'ready' ? media.value.assets : []} pollError={pollError} />
     {failed ? <section className="playback-block" aria-label="Playlist">
       <p className="t-body">{failed}</p>
       <Button variant="ghost" className="justify-self-start" onClick={reload}>Try again</Button>
-    </section> : <PlaylistEditor media={media} ready={playlist.kind === 'ready'} />}
+    </section> : <PlaylistEditor media={media} ready={playlist.kind === 'ready'} refreshMedia={refreshMedia} />}
   </div>;
 }

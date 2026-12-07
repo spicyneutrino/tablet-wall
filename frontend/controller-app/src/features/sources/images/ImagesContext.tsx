@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ImagesSchema } from '../../../api/images';
-import type { Image } from '../../../api/images';
+import type { Images } from '../../../api/images';
 import { useWallStore } from '../../../state/hooks';
 import { useShell } from '../../preview/ShellContext';
 
-type Inventory = { images: Image[]; loading: boolean; error: string | null };
+type Inventory = Images & { loading: boolean; error: string | null };
 const ImagesContext = createContext<(Inventory & { refresh: () => void }) | null>(null);
 
 export function ImagesProvider({ children }: { children: ReactNode }) {
@@ -13,12 +13,12 @@ export function ImagesProvider({ children }: { children: ReactNode }) {
   const appliedAsset = useWallStore(store, state => state.server.config?.scene.content.type === 'image'
     ? state.server.config.scene.content.asset : null);
   const [version, setVersion] = useState(0);
-  const [inventory, setInventory] = useState<Inventory>({ images: [], loading: true, error: null });
+  const [inventory, setInventory] = useState<Inventory>({ images: [], removed: [], loading: true, error: null });
   useEffect(() => {
     let current = true;
     void session.request('GET', '/api/v3/images', undefined, { parse: ImagesSchema }).then(outcome => {
       if (!current) return;
-      if (outcome.kind === 'ok') setInventory({ images: outcome.value.images, loading: false, error: null });
+      if (outcome.kind === 'ok') setInventory({ ...outcome.value, loading: false, error: null });
       else setInventory(previous => ({ ...previous, loading: false,
         error: 'Image library unavailable. Refresh images to retry.' }));
     });
