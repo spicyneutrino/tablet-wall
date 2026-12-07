@@ -12,6 +12,27 @@ from the published targets in
 not revise them. The approved recovery window remains the ordinary ~31 s
 preparation deadline; no run may trim it out of a full-run result.
 
+## Plan a physical run
+
+A physical run records how your tablets, browsers, media, and network behaved
+under the conditions you measured. Keep failed and partial runs with their
+failures and any intervals you could not observe. A gate stays **MISSING**
+until its signed evidence meets the published acceptance criteria.
+
+```mermaid
+flowchart TD
+    Prep["Record the installation and prerequisites"]
+    Prep --> Screens["Inspect the screens<br/>Calibration and optical timing"]
+    Prep --> Devices["Exercise the tablets<br/>Safari, video, and kiosk"]
+    Prep --> Network["Exercise the installation<br/>CA trust, Wi-Fi, and soak"]
+    Screens --> Sign["Check the evidence and sign each qualifying gate"]
+    Devices --> Sign
+    Network --> Sign
+```
+
+Use the runbook for the gate you are testing. The diagram shows the work a
+trial collects. The matrix below records its current status.
+
 ## Evidence contract
 
 Every kit report uses `tools/validation/evidence.py` and the schema in
@@ -95,8 +116,8 @@ Supply and record:
 - [Calibration sheet](CALIBRATION-SHEET.md)
 - [Soak and network](SOAK-AND-NETWORK.md)
 - [Kiosk check](KIOSK-CHECK.md)
-- [Kiosk platform notes](../deploy/KIOSK.md)
-- [Hotspot/TLS operations](../deploy/OPERATIONS.md)
+- [Kiosk platform notes](../../deploy/KIOSK.md)
+- [Hotspot/TLS operations](../../deploy/OPERATIONS.md)
 
 ## Sign-off
 

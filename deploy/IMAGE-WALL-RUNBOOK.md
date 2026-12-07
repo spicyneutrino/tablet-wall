@@ -141,7 +141,7 @@ The tablet listener refuses both routes, even with a forged operator header.
 
 ## 5. Choose an image
 
-Select **Images**. Pick a thumbnail or open **All images** for the **Library**,
+Switch Preview to **Content**, then select **Images**. Pick a thumbnail or open **All images** for the **Library**,
 check the draft on the **Preview** stage, then select **Show on wall**. The
 **On wall** monitor in the side column always shows server truth; on phone,
 **View** under the On wall line expands it. Browsing and uploading do not change
@@ -154,16 +154,22 @@ you select **Show on wall**. Previewing saved content retains its custom
 background; selecting a different library image starts with the default.
 
 Choose **Fill** to crop or **Fit** to show the whole image with bars before
-showing the image. The stage previews crop, screen coverage and bezel/gap
-occlusion. If bytes are missing, the image stays unavailable; select another
-image, restore the file and select **Refresh images** in the Library.
+showing the image. To place an image by hand, select **Position image**.
+Drag the handles, or open **Image position** to enter the centre, width, and
+rotation. **Reset to fit** returns to the selected Fill or Fit setting.
+The Content layer uses the current wall dimensions even while a new tablet
+arrangement is in Preview.
+
+The stage shows which parts of the image the screens cover. If an image file
+is missing, choose another image or restore the file and select
+**Refresh images** in the Library.
 Readiness reports the same missing bytes as `available: false`.
 
 ## 6. Arrange and verify the grid
 
-In the **Layouts** tab, select **New grid…** to open **Build grid**. Set
-**Units** to **Logical units** or **Measured millimetres**, fill **Columns** and
-**Rows**, and set **Wall sizing** to **Fit to tablets** or **Fixed bounds**.
+Switch Preview to **Tablets** and select **New grid…**. Under **Tablet sizing**,
+choose **Use screen shapes** or **Use measured sizes (mm)**. Fill **Columns**
+and **Rows**, and set **Wall sizing** to **Fit to tablets** or **Fixed bounds**.
 Review membership, order and mounted top edges under **Grid tablet order**.
 Select **Allow empty trailing cells** if the grid has more cells than selected
 tablets.
@@ -176,8 +182,8 @@ without discarding the draft.
 
 Logical positions, dimensions and bezels use wall units. Measured slots use
 millimetres and pin profile and calibration revisions. Do not interpret logical
-units as millimetres or substitute latest records for pins. Use **Edit layout**
-on the Preview stage for manual positions. Its canvas tools cover Move,
+units as millimetres or substitute latest records for pins. Use the **Tablets**
+layer in Preview for manual positions. Its canvas tools cover Move,
 **Snap to grid and edges**, Undo, Redo and rotation; Alt pauses snapping for
 mouse or pen drags. **Match screen shape** is logical-only and requires a
 selected placed tablet with fresh online status and a positive viewport.
@@ -187,7 +193,7 @@ a field is invalid, correct its reported error before applying.
 
 For measured layouts, confirm each actual tablet model or provide measured
 calibration first. Model profiles stay approximate. After applying the
-layout, open **Tests**, select **Calibration grid**, then **Show on wall**.
+layout, switch Preview to **Content**, select **Calibration grid**, then **Show on wall**.
 The server generates 50 mm intervals from the committed wall bounds. Use the
 [tablet trial procedure](../docs/tablet-wall-readiness/HARDWARE-ACCEPTANCE.md#measure-seams-and-scale)
 to measure seam and scale on the real wall.

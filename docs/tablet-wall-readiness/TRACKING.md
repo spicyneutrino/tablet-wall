@@ -118,6 +118,38 @@ trust/wake-lock gate. The 91-test WebKit preflight above remains the broader
 suite evidence. Battery and wake lock remain advisory browser capabilities and
 physical-device observations, not software acceptance claims.
 
+### Layout and image placement preflight
+
+Runtime commit `9444b89` adds separate Tablets and Content editing, still-image
+placement, logical calibration grids, the Devices page, and library hiding.
+Test commits `2276930` and `6a06775` fix browser-server port ownership and the
+post-login smoke check.
+
+| Check | Result |
+| --- | --- |
+| Python and tablet client | 1,952 Python tests passed at 85.64% line and branch coverage. Tablet JavaScript suites, production Ruff, and mypy passed. |
+| Controller | 346 unit tests, TypeScript, and ESLint passed. A clean `make app-check` on Node 26.13.1 reproduced the committed assets. |
+| Playwright Chromium | 316 passed and two viewport-specific skips across phone, tablet, and desktop. The signed-in smoke and contract rerun passed all five tests. |
+| Playwright WebKit | 11 passed and one phone-only skip in the focused check. The Linux run used a private WebKit copy with Ubuntu's `libvpx9`. [Ubuntu package](https://packages.ubuntu.com/noble/amd64/libvpx9/download) |
+| Simulation and recovery | The 18-client simulation passed 23 scenarios and 1,094 checks. Its 18 self-tests and the separate 111-check image-wall readiness run passed. |
+
+Entry bundle `index-C9k1P7EO.js` has SHA-256
+`64b44a1e9b989d51aa3183d8f2ab1bbd71fd573e10bb749eaf9eeb138decce56`.
+Stylesheet `style-BHDTw0ee.css` has SHA-256
+`89b8d4fd4952c0b0b311d86f64d9dde52c627eb2ac3f9464f697a8cab26ade60`.
+
+`npm audit --omit=dev` reported zero advisories. The full audit reported one
+critical and nine moderate entries in development dependencies. The patched
+`cross-spawn` release for the reported Windows advisories and npm's suggested
+ESLint and typescript-eslint upgrades were younger than the 14-day minimum in
+[the npm configuration](../../frontend/controller-app/.npmrc). A lockfile-only
+audit fix in a disposable checkout left the critical advisory open. Recheck the
+audit when the patched versions qualify. [cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) ·
+[minimatch advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+
+The [project status](../PROJECT-STATUS.md) describes the current software and
+the remaining physical work. The signed hardware gates are still open.
+
 ## Final software acceptance
 
 The final independent review **passed frozen `29148ec`**. TWR-01 through

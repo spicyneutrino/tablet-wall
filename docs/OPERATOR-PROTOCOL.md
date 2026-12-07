@@ -16,6 +16,7 @@ carry `operator_state_version: 1`. The response contains the actual tagged
 | `capabilities` | Supported layout kinds, fits, operator actions, uploads, diagnostics, and login support |
 | `runtime.devices` | Current transport, viewport, mapping, render, and Identify observations |
 | `runtime.presentation` | Whether static content or experimental playback owns the display |
+| `grid_layout_key` | Current grid geometry key when the active scene is a generated calibration grid |
 | `referenced_displays`, `referenced_calibrations` | Exact revisions pinned by active physical slots |
 
 Runtime observations and content availability do not change the durable ETag.
@@ -32,7 +33,7 @@ transaction and reports `previous_layout_saved`.
 ## Tablet observations
 
 Protocol-3 welcomes include an opaque `connection_id`. Image-capable clients
-can advertise `render_ack`, `identify`, and `image_contain`. Older clients
+can advertise `render_ack`, `identify`, `image_contain`, and `image_transform`. Older clients
 without paint acknowledgements remain unconfirmed.
 
 Every static `render` instruction carries a token with `connection_id`,
@@ -80,7 +81,8 @@ must not reset another tablet's evidence age.
 | `POST /api/v3/devices/{id}/reconnect` | Close the current socket so the same browser identity reconnects |
 | `POST /api/v3/grid/preview` | Build a detached ordered proposal; no state change |
 | `POST /api/v3/grid` | Recheck ETag and connection/viewport guards, then apply one arrangement atomically |
-| `POST /api/v3/test-pattern` | Publish and select `{"pattern":"grid"}` or `{"pattern":"black"}` as an ordinary image |
+| `POST /api/v3/test-pattern` | Generate `{"pattern":"grid"}` or `{"pattern":"black"}` and return an image descriptor for a separate scene write |
+| `DELETE /api/v3/images/{id}` | Hide a still image from selection while keeping its bytes and existing references |
 | `POST /api/v3/calibration-check` | Check prospective ruler arithmetic without saving |
 | `GET /healthz` | Minimal admitted operator health, without paths or secrets |
 | `GET /api/v3/readiness` | Admitted operator URL, storage, content, security, and recorded backup/rehearsal information |
@@ -103,6 +105,38 @@ viewport dimensions. The response shows both supplied and derived dimensions
 and propagated uncertainty. The UI requires an explicit choice before saving a
 ruler result. Keep supplied writes nothing. Nonzero manual offsets remain
 visible and prevent a full-panel coverage claim, even in fullscreen.
+
+## Image placement and paint reports
+
+An image scene can carry a `transform` with `space`, centre `x` and `y`,
+`width`, and `angle` in degrees. Its height follows the source aspect ratio.
+The transform applies when its space matches the current layout kind.
+Otherwise the scene uses its saved Fill or Fit setting. A new scene write
+returns 422 if the matching transform places the whole image outside the wall.
+Saved scenes retain the transform.
+
+```mermaid
+sequenceDiagram
+    participant Operator as Controller
+    participant App as FastAPI
+    participant DB as SQLite
+    participant Tablet
+    Operator->>App: PUT scene with If-Match
+    App->>DB: Commit scene and revision
+    DB-->>App: Commit succeeds
+    App->>Tablet: Render instruction and current token
+    App-->>Operator: Applied config
+    Tablet->>Tablet: Draw its slice
+    Tablet-->>App: Paint report with the same token
+    App-->>Operator: Updated tablet status
+```
+
+The controller uses the applied layout to position images. For a logical
+layout, a compatible tablet applies the transform and clips to its screen.
+For a measured layout, the server includes the transform in each tablet's
+panel plan. A generated grid records the geometry key used to produce it.
+If the current key differs, the controller can offer a fresh grid for the
+new geometry.
 
 ## Deployment boundaries
 
