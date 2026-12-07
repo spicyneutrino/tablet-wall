@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Response } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { z } from 'zod';
 import { startServer } from './server';
@@ -41,17 +42,20 @@ for (const theme of ['light', 'dark', 'system']) {
       document.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.violatedDirective} ${event.blockedURI}`));
     }, theme);
     const token = process.env.TABLET_WALL_AUTH_TOKEN;
+    const appUrl = `${server.origin}/controller/app/`;
+    let response: Response | null;
     if (token) {
-      await page.goto(`${server.origin}/controller/app/`);
+      await page.goto(appUrl);
       await expect(page).toHaveURL(/\/auth\/login\?next=/);
       await page.getByLabel('Access token').fill(token);
       const login = page.waitForResponse((response) => response.url().endsWith('/auth/login') && response.request().method() === 'POST');
+      const app = page.waitForResponse(response => response.url() === appUrl && response.request().isNavigationRequest());
       await page.getByRole('button', { name: 'Sign in' }).click();
       expect((await login).status()).toBe(303);
-      await expect(page).toHaveURL(`${server.origin}/controller/app/`);
+      response = await app;
+      await expect(page).toHaveURL(appUrl);
       expect((await context.cookies()).some((cookie) => cookie.name === 'tablet_wall_session' && cookie.httpOnly)).toBe(true);
-    }
-    const response = await page.goto(`${server.origin}/controller/app/`);
+    } else response = await page.goto(appUrl);
     expect(response?.status()).toBe(200);
     expect(response?.headers()['content-security-policy']).toContain("script-src 'self'");
     expect(response?.headers()['content-security-policy']).toContain("font-src 'self'");

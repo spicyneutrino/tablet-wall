@@ -23,7 +23,7 @@ import { SceneInputSchema } from '../src/api/scene';
 
 test('parses the real controller HTTP and WebSocket contract', async ({ browser, playwright }) => {
   test.setTimeout(90_000);
-  const server = await startServer();
+  const server = await startServer(null);
   const contexts: BrowserContext[] = [];
   const api = await playwright.request.newContext({ baseURL: server.origin, extraHTTPHeaders: { Origin: server.origin } });
   const captured = new Map<string, unknown>();
