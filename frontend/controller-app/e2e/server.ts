@@ -1,44 +1,56 @@
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function startServer() {
-  const listener = createServer();
-  listener.listen(0, '127.0.0.1');
-  await once(listener, 'listening');
-  const address = listener.address();
-  if (!address || typeof address === 'string') throw new Error('Missing test server port');
-  const port = address.port;
-  await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
-  const origin = `http://127.0.0.1:${port}`;
-  const directory = await mkdtemp(join(tmpdir(), 'tablet-wall-u01-'));
+// Keep the OS-assigned socket open from port selection to Uvicorn startup.
+const launch = `
+import os
+import socket
+import uvicorn
+
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+    origin = f"http://127.0.0.1:{port}"
+    os.environ["TABLET_WALL_TABLET_ORIGIN"] = origin
+    os.environ["TABLET_WALL_OPERATOR_ORIGIN"] = origin
+    print(f"TEST_PORT={port}", flush=True)
+    config = uvicorn.Config("main:app", host="127.0.0.1", port=port)
+    uvicorn.Server(config).run(sockets=[listener])
+`;
+
+export async function startServer(token: string | null = process.env.TABLET_WALL_AUTH_TOKEN ?? null) {
+  const directory = await mkdtemp(join(tmpdir(), 'tablet-wall-e2e-'));
   const env = Object.fromEntries(Object.entries(process.env)
     .filter(([key]) => !key.startsWith('TABLET_WALL_') && !key.startsWith('WALL_')));
-  const token = process.env.TABLET_WALL_AUTH_TOKEN;
   Object.assign(env, {
     TABLET_WALL_DB: join(directory, 'wall.db'),
     TABLET_WALL_ASSET_DIR: join(directory, 'assets'),
     TABLET_WALL_MEDIA_DIR: join(directory, 'media'),
     TABLET_WALL_BACKUP_DIR: join(directory, 'backups'),
-    TABLET_WALL_TABLET_ORIGIN: origin,
-    TABLET_WALL_OPERATOR_ORIGIN: origin,
     TABLET_WALL_UPLOAD_MODE: 'loopback',
     TABLET_WALL_WIFI_NAME: 'QA',
     ...(token ? { TABLET_WALL_AUTH_TOKEN: token } : {}),
   });
-  const child = spawn('uv', ['run', 'fastapi', 'run', 'main.py', '--host', '127.0.0.1', '--port', String(port)], {
+  const child = spawn('uv', ['run', 'python', '-u', '-c', launch], {
     cwd: fileURLToPath(new URL('../../../', import.meta.url)), env,
     detached: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let logs = '';
-  child.stdout.on('data', (data: Buffer) => { logs = (logs + data.toString()).slice(-16_000); });
+  let stdout = '';
+  let port = 0;
+  let spawnError: Error | undefined;
+  child.on('error', error => { spawnError = error; });
+  child.stdout.on('data', (data: Buffer) => {
+    if (port) return;
+    stdout = (stdout + data.toString()).slice(-16_000);
+    port = Number(/^TEST_PORT=(\d+)\n/m.exec(stdout)?.[1] ?? 0);
+  });
   child.stderr.on('data', (data: Buffer) => { logs = (logs + data.toString()).slice(-16_000); });
-  const exited = once(child, 'exit');
+  const exited = new Promise<void>(resolve => child.once('close', () => resolve()));
   async function stop() {
     if (child.exitCode === null && child.signalCode === null && child.pid) {
       process.kill(-child.pid, 'SIGTERM');
@@ -48,18 +60,20 @@ export async function startServer() {
     await rm(directory, { recursive: true, force: true });
   }
   try {
-    for (let attempt = 0; attempt < 150; attempt++) {
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      if (spawnError) throw spawnError;
       if (child.exitCode !== null || child.signalCode !== null) throw new Error(logs);
-      try {
+      if (port) {
+        const origin = `http://127.0.0.1:${port}`;
         const response = await fetch(`${origin}/healthz`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: AbortSignal.timeout(500),
-        });
-        if (response.status === 200) return { origin, stop };
-      } catch { /* The child may still be starting. */ }
+          headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(500),
+        }).catch(() => null);
+        if (response?.status === 200) return { origin, port, directory, stop };
+      }
       await delay(100);
     }
-    throw new Error(`Test server did not become ready.\n${logs}`);
+    throw new Error(`Test server did not become ready.\n${stdout}\n${logs}`);
   } catch (error) {
     await stop();
     throw error;

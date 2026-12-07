@@ -1,16 +1,11 @@
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
 import type { APIRequestContext, BrowserContext, BrowserContextOptions, Page, Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { z } from 'zod';
 import { fleet } from './fixtures/fleet';
+import { startServer } from './server';
 
 export function isOfflineNetworkDiagnostic(message: string, browserName: string) {
   return /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|WebSocket.*(closed|failed)|net::ERR_FAILED/.test(message)
@@ -66,55 +61,13 @@ export const test = base.extend<Fixtures, { server: Server; serverScope: string 
   serverScope: ['shared', { scope: 'worker', option: true }],
   server: [async ({ serverScope }, use, workerInfo) => {
     void serverScope;
-    const listener = createServer();
-    listener.listen(0, '127.0.0.1');
-    await once(listener, 'listening');
-    const address = listener.address();
-    if (!address || typeof address === 'string') throw new Error('Missing server port');
-    const port = address.port;
-    await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
-    expect(port).not.toBe(8012);
-    const origin = `http://127.0.0.1:${port}`;
-    const directory = await mkdtemp(join(tmpdir(), 'tablet-wall-e2e-'));
-    const env = Object.fromEntries(Object.entries(process.env)
-      .filter(([key]) => !key.startsWith('TABLET_WALL_') && !key.startsWith('WALL_')));
-    Object.assign(env, {
-      TABLET_WALL_DB: join(directory, 'wall.db'),
-      TABLET_WALL_ASSET_DIR: join(directory, 'assets'),
-      TABLET_WALL_MEDIA_DIR: join(directory, 'media'),
-      TABLET_WALL_BACKUP_DIR: join(directory, 'backups'),
-      TABLET_WALL_TABLET_ORIGIN: origin, TABLET_WALL_OPERATOR_ORIGIN: origin,
-      TABLET_WALL_UPLOAD_MODE: 'loopback', TABLET_WALL_WIFI_NAME: 'QA',
-    });
-    const child = spawn('uv', ['run', 'fastapi', 'run', 'main.py', '--host', '127.0.0.1', '--port', String(port)], {
-      cwd: fileURLToPath(new URL('../../../', import.meta.url)), env,
-      detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let logs = '';
-    let spawnError: Error | undefined;
-    child.on('error', (error) => { spawnError = error; });
-    child.stdout.on('data', (data: Buffer) => { logs = (logs + data.toString()).slice(-16_000); });
-    child.stderr.on('data', (data: Buffer) => { logs = (logs + data.toString()).slice(-16_000); });
-    const exited = new Promise<void>((resolve) => child.once('close', () => resolve()));
+    const { origin, port, directory, stop } = await startServer(null);
     try {
-      await expect.poll(async () => {
-        if (spawnError) throw spawnError;
-        if (child.exitCode !== null || child.signalCode !== null) throw new Error(logs);
-        return fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(500) })
-          .then((response) => response.status).catch(() => 0);
-      }, { timeout: 15_000, message: 'FastAPI must become healthy' }).toBe(200);
       await writeFile(join(workerInfo.config.metadata.runDirectory, `worker-${workerInfo.workerIndex}.json`),
         JSON.stringify({ worker: workerInfo.workerIndex, port, origin }));
       await use({ origin, port, directory });
     } finally {
-      if (child.pid && child.exitCode === null && child.signalCode === null) {
-        process.kill(-child.pid, 'SIGTERM');
-        if (!await Promise.race([exited.then(() => true), delay(5_000).then(() => false)])) {
-          process.kill(-child.pid, 'SIGKILL');
-          await exited;
-        }
-      }
-      await rm(directory, { recursive: true, force: true });
+      await stop();
     }
   }, { scope: 'worker', timeout: 25_000 }],
 
