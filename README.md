@@ -1,14 +1,33 @@
-# tablet-wall-ai
+# Tablet Wall
 
 Build one display wall from tablets you already have. Open the tablet page on
 each device, arrange the screens in the controller, and show one image across
-the whole wall. The project name is historical. The app uses no AI.
+the whole wall. The repository name, `tablet-wall-ai`, is historical. The app
+uses no AI.
 
-The operator has reported 2 × 2 and 1 × 4 image-wall trials. The software also
-supports measured layouts, ruler calibration, saved arrangements, and
-experimental still/video playlists. Mixed-model seams, video on the intended
-tablets, and unattended operation still need recorded hardware trials. See the
-[current project status](docs/PROJECT-STATUS.md).
+![The controller with four simulated tablets in Preview, showing one image across the wall](docs/images/controller-tablets.png)
+
+A single FastAPI process on a laptop holds the wall. Tablets are plain browser
+pages that connect over Wi-Fi, so an old iPad or Android tablet can join
+without installing an app. The controller is a React app in a second browser
+on the laptop. The server works out which part of the image each screen shows,
+including the gaps left by bezels. See the [architecture](docs/ARCHITECTURE.md)
+for how the pieces fit.
+
+| Area | Status |
+| --- | --- |
+| Join tablets from a browser page, reconnect, and recover | Working |
+| Arrange tablets with grid presets or by hand, then apply the layout | Working |
+| Show one still image across the wall with Fit, Fill, position, scale, and rotation | Working |
+| Save layouts and scenes, and manage an image library with uploads | Working |
+| Measured layouts with model profiles, ruler calibration, bezels, and rotation | Working in software. Seam accuracy on a mixed-model wall is not yet measured on hardware. |
+| Timed still playlists and H.264 video | Experimental |
+| Approved joining and per-tablet revocation | Planned |
+
+Still-image walls have run on physical iPads and Pixel C tablets. Some older
+tablets freeze in an old browser and need a page refresh. Mixed-model seams,
+video on the intended tablets, and unattended operation still need recorded
+hardware trials. See the [project status](docs/PROJECT-STATUS.md).
 
 ## Run on this laptop
 
@@ -148,8 +167,20 @@ disposable paths before starting the server. Run one worker per wall database.
 | `deploy/` | Hotspot launcher, operations, kiosk, and backup tools |
 | `tests/`, `simulator/` | Contract tests and simulated fleets |
 
-Start with the [field guide](docs/field-guide/GUIDE.md) for a source walkthrough.
-Use the [realtime protocol](PROTOCOL.md) and [operator API](docs/OPERATOR-PROTOCOL.md)
+## Screenshots
+
+![The Devices page lists four simulated tablets and the three built-in model profiles](docs/images/controller-devices.png)
+
+![The ruler check for a simulated Pixel C asks for two measured lengths](docs/images/controller-ruler.png)
+
+These captures use simulated tablets and a sample image.
+
+## Documentation
+
+The [documentation index](docs/README.md) groups every guide by task. Start with
+the [architecture overview](docs/ARCHITECTURE.md) and the
+[field guide](docs/field-guide/GUIDE.md) for a source walkthrough. Use the
+[realtime protocol](PROTOCOL.md) and [operator API](docs/OPERATOR-PROTOCOL.md)
 for contracts, [authentication](docs/AUTH.md) for shared-network deployment,
 and the [hardware validation kit](docs/validation/HARDWARE-VALIDATION.md) for
 physical trials.

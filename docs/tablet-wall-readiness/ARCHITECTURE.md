@@ -1,5 +1,9 @@
 # Dependable image wall architecture
 
+> **Design record.** This page is the detailed design written before the still-image
+> workflow was built. The [roadmap](ROADMAP.md) tracks what shipped. For the current
+> overview, read the [architecture](../ARCHITECTURE.md).
+
 This is the implementation contract for one operator workflow that can arrange, show, inspect, and recover a spanning still image. It preserves logical wall units and measured physical millimetres. It does not convert a working logical layout into guessed millimetres.
 
 Status on 2026-11-01: proposed contracts, grounded in current source. This document alone does not implement them. Only this file belongs to the design author. The other agents retain their files and branches. No nested agents, live data changes, firewall changes, network configuration changes, commits, pushes, or pull requests are part of this design task.

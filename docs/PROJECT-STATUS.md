@@ -22,6 +22,7 @@ reported image demonstrations in 2 × 2 and 1 × 4 arrangements.
 | Priority | What remains |
 | --- | --- |
 | Next field test | Run the supervised still-image trial on the intended tablets. Record CA installation and origin rebinding, 2 × 2 and 1 × 4 recovery, rotation and mixed-model seams, Wi-Fi loss, sleep and return, and powered soak. [Real-tablet checklist](tablet-wall-readiness/HARDWARE-ACCEPTANCE.md) · [Tracking issue](https://github.com/spicyneutrino/tablet-wall-ai/issues/19) |
+| Older tablet freezes | On some older tablets, the old operating system and browser freeze and the page needs a refresh. No permanent fix is verified. Record which model and browser version freeze during the supervised trial. |
 | Video and unattended operation | Collect the signed evidence for tablet video decode and suspend, Safari, optical timing, kiosk operation, and sustained soak. The validation kit lists the remaining hardware and deployment gates. [Hardware validation](validation/HARDWARE-VALIDATION.md) |
 | Enrollment | Decide how the operator approves, replaces, and revokes a tablet. The trusted-hotspot QR supplies the join address. [Approved joining and revocation](https://github.com/spicyneutrino/tablet-wall-ai/issues/16) |
 | Development dependencies | Recheck the Windows `cross-spawn` and lint-tool advisories once patched releases meet the repository's 14-day minimum release age. The production npm audit reported zero advisories. [Verification record](tablet-wall-readiness/TRACKING.md#layout-and-image-placement-preflight) |

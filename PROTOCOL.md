@@ -27,7 +27,8 @@ stranding a tablet that is already mounted on a wall.
 
 - **Absent `protocol` means version 1.** A cached `client.js` that predates the
   version param keeps working exactly as it did.
-- Supported majors: **1** and **2**.
+- Supported majors: **1**, **2**, and **3**. Version 3 is described under
+  [Version 3 — physical render plans](#version-3--physical-render-plans).
 - An unsupported major is closed with **4426** *after* the handshake, so the
   client can see the code. A version-1 device is never sent a version-2 frame.
 - `caps` advertises what a client can *render* (`calibration` and `image`;
