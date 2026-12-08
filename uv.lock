@@ -1342,7 +1342,7 @@ wheels = [
 ]
 
 [[package]]
-name = "tablet-wall-ai"
+name = "tablet-wall"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

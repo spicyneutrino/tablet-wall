@@ -2,8 +2,7 @@
 
 Build one display wall from tablets you already have. Open the tablet page on
 each device, arrange the screens in the controller, and show one image across
-the whole wall. The repository name, `tablet-wall-ai`, is historical. The app
-uses no AI.
+the whole wall.
 
 ![The controller with four simulated tablets in Preview, showing one image across the wall](docs/images/controller-tablets.png)
 

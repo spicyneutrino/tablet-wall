@@ -1,4 +1,4 @@
-# tablet-wall-ai developer tasks. Run `make` with no target to list them.
+# Tablet Wall developer tasks. Run `make` with no target to list them.
 #
 # Recipes run from the repository root so configuration and data defaults
 # resolve consistently. Frontend paths are resolved relative to main.py.
@@ -12,7 +12,7 @@ HOST ?= 127.0.0.1
 .PHONY: help sync dev run hotspot test lint typecheck coverage sim guide clean app app-check app-e2e
 
 help: ## Show this help
-	@echo "tablet-wall-ai:"
+	@echo "tablet-wall:"
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-6s\033[0m %s\n", $$1, $$2}'
 
